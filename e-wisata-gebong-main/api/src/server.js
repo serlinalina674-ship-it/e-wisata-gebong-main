@@ -36,7 +36,7 @@ app.use((error, req, res, next) => {
   console.error(error);
   if (res.headersSent) return next(error);
   if (error.code === 'ER_NO_SUCH_TABLE' || error.code === 'ER_BAD_FIELD_ERROR') {
-    return res.status(503).json({ message: 'Skema database belum siap. Jalankan api/sql/upgrade.sql setelah mengimpor dump.' });
+    return res.status(503).json({ message: 'Skema database belum siap. Jalankan npm run db:setup di folder api.' });
   }
   if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Data yang sama sudah ada.' });
   return res.status(500).json({ message: 'Terjadi kesalahan pada server.' });

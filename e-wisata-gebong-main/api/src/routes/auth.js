@@ -35,7 +35,7 @@ router.post('/register', async (req, res, next) => {
     return res.status(201).json({ token: createToken(user), user: { fullName, email, role: user.role } });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({ message: 'Email tersebut sudah terdaftar.' });
+      return res.status(409).json({ message: 'Email sudah digunakan. Gunakan email lain atau masuk ke akun.' });
     }
     return next(error);
   }
@@ -51,7 +51,7 @@ router.post('/login', async (req, res, next) => {
     );
     const user = rows[0];
     if (!user?.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
-      return res.status(401).json({ message: 'Email atau kata sandi tidak sesuai.' });
+      return res.status(401).json({ message: 'Email atau kata sandi salah.' });
     }
     return res.json({
       token: createToken(user),

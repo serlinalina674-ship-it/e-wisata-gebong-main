@@ -1,5 +1,5 @@
 export const contactConfig = Object.freeze({
-  whatsappNumber: '628XXXXXXXXXX',
+  whatsappNumber: '6283827476848',
   instagram: 'gebongmemarong',
   mapsLat: -1.6663836637506522,
   mapsLng: 105.8869851918791,

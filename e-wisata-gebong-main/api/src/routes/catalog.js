@@ -3,9 +3,14 @@ import pool from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { isIsoDate } from '../validation.js';
 import { DAILY_OPENING_HOURS, OFFICIAL_ADDRESS, VISIT_TICKET_PRICE } from '../site-info.js';
+import { bookingPaymentDetails, bookingServices } from '../booking-config.js';
 
 const router = Router();
 const adminOnly = [requireAuth, requireRole('ADMIN')];
+
+router.get('/booking-services', (req, res) => {
+  res.json({ services: bookingServices, paymentDetails: bookingPaymentDetails });
+});
 
 router.get('/attractions', async (req, res, next) => {
   try {
@@ -30,6 +35,10 @@ router.get('/packages', async (req, res, next) => {
     const [rows] = await pool.query(
       `SELECT p.package_id AS id, p.package_name AS name, p.description, p.duration_days AS durationDays,
               p.price, p.price_per_person AS pricePerPerson, p.max_people AS maxPeople, p.image_url AS imageUrl,
+              (SELECT e.start_date FROM cultural_events e WHERE e.event_name = p.package_name
+               AND e.is_published = 1 ORDER BY e.start_date LIMIT 1) AS startDate,
+              (SELECT e.end_date FROM cultural_events e WHERE e.event_name = p.package_name
+               AND e.is_published = 1 ORDER BY e.start_date LIMIT 1) AS endDate,
               (SELECT COALESCE(JSON_ARRAYAGG(JSON_OBJECT('id', a.attraction_id, 'name', a.attraction_name)), JSON_ARRAY())
                FROM package_attractions pa JOIN attractions a ON a.attraction_id = pa.attraction_id
                WHERE pa.package_id = p.package_id) AS attractions
@@ -37,7 +46,6 @@ router.get('/packages', async (req, res, next) => {
     );
     res.json(rows.map((row) => ({
       ...row,
-      price: null,
       attractions: typeof row.attractions === 'string' ? JSON.parse(row.attractions) : row.attractions
     })));
   } catch (error) {
@@ -52,7 +60,7 @@ router.get('/events', async (req, res, next) => {
               end_date AS endDate, ticket_price AS ticketPrice, image_url AS imageUrl
        FROM cultural_events WHERE is_published = 1 ORDER BY start_date`
     );
-    res.json(rows.map((row) => ({ ...row, ticketPrice: null })));
+    res.json(rows);
   } catch (error) {
     next(error);
   }
@@ -149,7 +157,6 @@ router.get('/admin/packages', ...adminOnly, async (req, res, next) => {
     );
     res.json(rows.map((row) => ({
       ...row,
-      price: null,
       attractionIds: typeof row.attractionIds === 'string' ? JSON.parse(row.attractionIds) : row.attractionIds
     })));
   } catch (error) {
@@ -196,7 +203,7 @@ router.get('/admin/events', ...adminOnly, async (req, res, next) => {
               end_date AS endDate, ticket_price AS ticketPrice, image_url AS imageUrl, is_published AS isPublished
        FROM cultural_events ORDER BY start_date DESC`
     );
-    res.json(rows.map((row) => ({ ...row, ticketPrice: null })));
+    res.json(rows);
   } catch (error) {
     next(error);
   }

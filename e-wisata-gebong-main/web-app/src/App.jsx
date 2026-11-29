@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Bath, BedDouble, Building2, CalendarDays,
-  Check, Compass, CookingPot, Flower2, Instagram, Leaf, MapPin, Menu,
-  MessageCircle, Mountain, ShieldCheck, Sparkles, Sprout, TreePine, Utensils,
-  Wifi, Wheat, X
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bath, BedDouble, Building2, CalendarDays,
+  Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Compass, CookingPot,
+  CreditCard, Flower2, Instagram, Leaf, MapPin, Menu, MessageCircle, Mountain,
+  Search, ShieldCheck, Sparkles, Sprout, TreePine, Utensils, Wifi, Wheat, X
 } from 'lucide-react';
 import { api, formatDate, rupiah } from './api.js';
 import { contactConfig, instagramUrl, mapEmbedUrl, whatsappUrl } from './config/contact.js';
@@ -13,24 +13,25 @@ const today = () => new Date().toISOString().slice(0, 10);
 const entryFee = 10000;
 const lodgingRate = 50000;
 const themedPackageRate = 325000;
+const bookingResumeKey = 'ewisata-booking-resume';
 const openingHours = 'Setiap hari, 07.00 - 20.00 WIB';
 const officialAddress = 'Kampung Adat Gebong Memarong, Dusun Air Abik, Desa Gunung Muda, Kecamatan Belinyu, Kabupaten Bangka, Indonesia';
 const placePhotos = [
-  { src: '/images/tempat-detail-atap.jpeg', filename: 'kampung-dari-atas', caption: 'Kampung dari atas', title: 'Kampung dari atas', category: 'Tempat', description: 'Foto udara area kampung adat. Informasi kunjungan akan diperbarui.', alt: 'Foto udara kampung adat', position: 'center 48%' },
-  { src: '/images/hero-rumah-adat.jpg', filename: 'rumah-adat', caption: 'Rumah adat', title: 'Rumah adat', category: 'Rumah adat', description: 'Informasi tempat akan diperbarui.', alt: 'Rumah adat Gebong Memarong', position: 'right 55%' },
-  { src: '/images/petualangan-wisata.jpg', filename: 'petualangan-wisata', caption: 'Petualangan alam', title: 'Petualangan alam', category: 'Alam', description: 'Informasi tempat akan diperbarui.', alt: 'Petualangan alam', position: 'center 47%' },
-  { src: '/images/pengalaman-jelajah-alam.jpg', filename: 'pengalaman-jelajah-alam-tempat', caption: 'Jelajah alam', title: 'Jelajah alam', category: 'Alam', description: 'Informasi tempat akan diperbarui.', alt: 'Pengalaman menjelajah alam', position: 'center 59%' }
+  { src: '/images/tempat-detail-atap.jpeg', filename: 'kampung-dari-atas', caption: 'Kampung dari atas', title: 'Kampung dari atas', category: 'Tempat', description: 'Foto udara kampung adat Gebong Memarong.', alt: 'Foto udara kampung adat', position: 'center 48%' },
+  { src: '/images/hero-rumah-adat.jpg', filename: 'rumah-adat', caption: 'Rumah adat', title: 'Rumah adat', category: 'Rumah adat', description: 'Bubung Tujuh adalah rumah panggung kayu ibul dengan atap nipah, dinding kulit kayu, dan ikatan rotan tanpa paku.', alt: 'Rumah adat Gebong Memarong', position: 'right 55%' },
+  { src: '/images/petualangan-wisata.jpg', filename: 'petualangan-wisata', caption: 'Petualangan alam', title: 'Petualangan alam', category: 'Alam', description: 'Tracking hutan adat termasuk kegiatan pengunjung. Reservasi melalui pengelola.', alt: 'Petualangan alam', position: 'center 47%' },
+  { src: '/images/pengalaman-jelajah-alam.jpg', filename: 'pengalaman-jelajah-alam-tempat', caption: 'Jelajah alam', title: 'Jelajah alam', category: 'Alam', description: 'Kegiatan alam meliputi berkebun lada, menanam padi, dan tracking hutan adat.', alt: 'Pengalaman menjelajah alam', position: 'center 59%' }
 ];
 const experiencePhotos = [
-  { src: '/images/pengalaman-jelajah-alam.jpg', filename: 'pengalaman-jelajah-alam', caption: 'Jelajah alam', title: 'Jelajah alam', category: 'Alam', description: 'Informasi pengalaman akan diperbarui.', alt: 'Pengalaman menjelajah alam', position: 'center 66%' },
-  { src: '/images/pengalaman-menginap.jpg', filename: 'pengalaman-menginap', caption: 'Menginap', title: 'Pengalaman menginap', category: 'Pengalaman', description: 'Informasi pengalaman akan diperbarui.', alt: 'Pengalaman menginap', position: 'center 50%' },
-  { src: '/images/pengalaman-kerajinan.jpg', filename: 'pengalaman-kerajinan', caption: 'Kerajinan', title: 'Kerajinan', category: 'Budaya', description: 'Informasi pengalaman akan diperbarui.', alt: 'Pengalaman kerajinan', position: 'center 52%' },
-  { src: '/images/pengalaman-kuliner.jpg', filename: 'pengalaman-kuliner', caption: 'Kuliner', title: 'Kuliner', category: 'Kuliner', description: 'Informasi pengalaman akan diperbarui.', alt: 'Pengalaman kuliner', position: 'center 58%' }
+  { src: '/images/pengalaman-jelajah-alam.jpg', filename: 'pengalaman-jelajah-alam', caption: 'Jelajah alam', title: 'Jelajah alam', category: 'Alam', description: 'Berkebun lada, menanam padi, dan tracking hutan adat.', alt: 'Pengalaman menjelajah alam', position: 'center 66%' },
+  { src: '/images/pengalaman-menginap.jpg', filename: 'pengalaman-menginap', caption: 'Menginap', title: 'Pengalaman menginap', category: 'Penginapan', description: 'Empat rumah disediakan untuk penginapan, satu rumah untuk satu keluarga. Tarif sekitar Rp50.000 per orang per malam.', alt: 'Pengalaman menginap', position: 'center 50%' },
+  { src: '/images/pengalaman-kerajinan.jpg', filename: 'pengalaman-kerajinan', caption: 'Kerajinan', title: 'Kerajinan', category: 'Budaya', description: 'Belajar menganyam dan membatik ecoprint, serta berbelanja kerajinan di galeri warga.', alt: 'Pengalaman kerajinan', position: 'center 52%' },
+  { src: '/images/pengalaman-kuliner.jpg', filename: 'pengalaman-kuliner', caption: 'Kuliner', title: 'Kuliner', category: 'Kuliner', description: 'Makan bedulang adalah kegiatan makan bersama dalam kuliner Mapur. Reservasi melalui pengelola.', alt: 'Pengalaman kuliner', position: 'center 58%' }
 ];
 const eventPhotos = [
-  { src: '/images/agenda-tari.jpg', filename: 'agenda-tari', caption: 'Tari', title: 'Tari', category: 'Agenda budaya', description: 'Jadwal akan diperbarui.', alt: 'Pertunjukan tari', position: 'center 55%' },
-  { src: '/images/agenda-pencak-silat.jpg', filename: 'agenda-pencak-silat', caption: 'Pencak silat', title: 'Pencak silat', category: 'Agenda budaya', description: 'Jadwal akan diperbarui.', alt: 'Pertunjukan pencak silat', position: 'center 48%' },
-  { src: '/images/agenda-musik.jpg', filename: 'agenda-musik', caption: 'Musik', title: 'Musik', category: 'Agenda budaya', description: 'Jadwal akan diperbarui.', alt: 'Pertunjukan musik', position: 'center 52%' }
+  { src: '/images/agenda-tari.jpg', filename: 'agenda-tari', caption: 'Tari', title: 'Tari', category: 'Agenda budaya', description: 'Tari Campak, Campak Darat, dan Mak Inang. Jadwal menyesuaikan, hubungi pengelola.', alt: 'Pertunjukan tari', position: 'center 55%' },
+  { src: '/images/agenda-pencak-silat.jpg', filename: 'agenda-pencak-silat', caption: 'Pencak silat', title: 'Pencak silat', category: 'Agenda budaya', description: 'Silat Mapur. Jadwal menyesuaikan, hubungi pengelola.', alt: 'Pertunjukan pencak silat', position: 'center 48%' },
+  { src: '/images/agenda-musik.jpg', filename: 'agenda-musik', caption: 'Musik', title: 'Musik', category: 'Agenda budaya', description: 'Musik Buluh Perindu. Jadwal menyesuaikan, hubungi pengelola.', alt: 'Pertunjukan musik', position: 'center 52%' }
 ];
 const lodgingFacilities = [
   { icon: BedDouble, title: 'Kamar tradisional', text: 'Kasur, bantal, guling, dan tikar anyaman; tersedia bantal herbal anyaman daun berisi lada/sahang.' },
@@ -148,9 +149,336 @@ function DetailDialog({ item, onClose }) {
 }
 
 function bookingAmount(item) {
-  return item.bookingType === 'VISIT' && item.totalAmount != null
+  return item.totalAmount != null
     ? rupiah(item.totalAmount)
     : 'Hubungi pengelola';
+}
+
+function pageRoute(pathname = window.location.pathname, search = window.location.search) {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath === '/booking') return { page: 'catalog' };
+  if (cleanPath === '/booking/pesanan-saya') return { page: 'orders' };
+  if (cleanPath.startsWith('/booking/')) {
+    return {
+      page: 'detail',
+      slug: decodeURIComponent(cleanPath.slice('/booking/'.length)),
+      checkoutRequested: new URLSearchParams(search).get('checkout') === '1'
+    };
+  }
+  return { page: 'home' };
+}
+
+function servicePrice(service) {
+  if (service?.price == null) return 'Hubungi pengelola';
+  return `${rupiah(service.price)} / ${service.priceUnit}`;
+}
+
+function bookingStatusLabel(status) {
+  return ({
+    PENDING: 'Menunggu konfirmasi',
+    CONFIRMED: 'Dikonfirmasi',
+    COMPLETED: 'Selesai',
+    CANCELLED: 'Dibatalkan',
+    PAID: 'Dikonfirmasi'
+  })[status] || 'Menunggu konfirmasi';
+}
+
+function BookingMarketplace({ route, servicesData, servicesError, onRetry, user, navigate, onRequireLogin }) {
+  const services = servicesData?.services || [];
+  const paymentDetails = servicesData?.paymentDetails || {};
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState({ category: 'Semua', sort: 'newest', minPrice: '', maxPrice: '', available: false });
+  const [applied, setApplied] = useState({ category: 'Semua', sort: 'newest', minPrice: '', maxPrice: '', available: false, query: '' });
+  const [orders, setOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState('');
+  const [orderBusy, setOrderBusy] = useState('');
+
+  const selectedService = services.find((service) => service.slug === route.slug);
+  const orderedServices = useMemo(() => {
+    const min = applied.minPrice === '' ? null : Number(applied.minPrice);
+    const max = applied.maxPrice === '' ? null : Number(applied.maxPrice);
+    const matching = services.filter((service) => {
+      const text = `${service.name} ${service.description} ${service.category}`.toLocaleLowerCase('id-ID');
+      if (applied.query && !text.includes(applied.query.toLocaleLowerCase('id-ID'))) return false;
+      if (applied.category !== 'Semua' && service.category !== applied.category) return false;
+      if (applied.available && !service.available) return false;
+      if ((min != null || max != null) && service.price == null) return false;
+      if (min != null && service.price < min) return false;
+      if (max != null && service.price > max) return false;
+      return true;
+    });
+    if (applied.sort === 'low') return matching.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    if (applied.sort === 'high') return matching.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+    return matching;
+  }, [services, applied]);
+
+  useEffect(() => {
+    if (route.page !== 'orders' || !user) return;
+    setOrdersError('');
+    api('/bookings/mine').then(setOrders).catch((error) => setOrdersError(error.message));
+  }, [route.page, user]);
+
+  async function cancelOrder(order) {
+    if (!window.confirm(`Batalkan pesanan ${order.bookingCode || `#${order.id}`}?`)) return;
+    setOrderBusy(order.bookingCode);
+    setOrdersError('');
+    try {
+      await api(`/bookings/marketplace/${encodeURIComponent(order.bookingCode)}/cancel`, { method: 'PATCH' });
+      setOrders(await api('/bookings/mine'));
+    } catch (error) {
+      setOrdersError(error.message);
+    } finally {
+      setOrderBusy('');
+    }
+  }
+
+  function applyFilters(event) {
+    event.preventDefault();
+    setApplied({ ...filters, query });
+  }
+
+  if (route.page === 'orders') {
+    return (
+      <section className="market-page">
+        <div className="market-page-heading">
+          <div className="market-breadcrumb"><button onClick={() => navigate('/booking')}>Katalog layanan</button><ChevronRight size={14} /><span>Pesanan saya</span></div>
+          <h1>Pesanan saya</h1>
+          <p>Pantau status pesanan dan detail kunjunganmu.</p>
+        </div>
+        {!user ? (
+          <div className="market-empty"><p>Masuk untuk melihat pesananmu.</p><button className="market-primary" onClick={() => onRequireLogin(null)}>Masuk</button></div>
+        ) : ordersError ? <p className="market-error">{ordersError}</p> : orders.length ? (
+          <div className="market-orders">
+            {orders.map((order) => {
+              const service = services.find((item) => item.slug === order.serviceSlug);
+              const status = order.bookingStatus || (order.paymentStatus === 'CANCELLED' ? 'CANCELLED' : order.paymentStatus);
+              return <article className="market-order" key={order.id}>
+                <div><small>{order.bookingCode || `#${order.id}`}</small><h2>{service?.name || order.attractionName || order.packageName || order.eventName || 'Pemesanan layanan'}</h2><p>{formatDate(order.visitDate)} · {order.groupSize} orang{order.lodgingNights > 1 ? ` · ${order.lodgingNights} malam` : ''}</p></div>
+                <div className="market-order-meta"><strong>{order.totalAmount == null ? 'Hubungi pengelola' : rupiah(order.totalAmount)}</strong><span className={`market-status status-${String(status).toLowerCase()}`}>{bookingStatusLabel(status)}</span>
+                  {order.bookingStatus === 'PENDING' && order.bookingCode && <button className="market-cancel" disabled={orderBusy === order.bookingCode} onClick={() => cancelOrder(order)}>{orderBusy === order.bookingCode ? 'Memproses…' : 'Batalkan pesanan'}</button>}
+                </div>
+              </article>;
+            })}
+          </div>
+        ) : <div className="market-empty"><p>Belum ada pesanan.</p><button className="market-primary" onClick={() => navigate('/booking')}>Jelajahi layanan</button></div>}
+      </section>
+    );
+  }
+
+  if (route.page === 'catalog') {
+    return (
+      <section className="market-page">
+        <div className="market-page-heading">
+          <span className="market-eyebrow">Gebong Memarong · Layanan</span>
+          <h1>Pilih layanan untukmu</h1>
+          <p>Pilih tiket, penginapan, paket, atau kegiatan yang sesuai rencanamu.</p>
+        </div>
+        <form className="market-filters" onSubmit={applyFilters}>
+          <label className="market-search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari layanan…" aria-label="Cari layanan" /></label>
+          <label><span>Urutkan</span><select value={filters.sort} onChange={(event) => setFilters({ ...filters, sort: event.target.value })}><option value="newest">Terbaru</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option></select></label>
+          <label><span>Kategori</span><select value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })}>{['Semua', 'Tiket', 'Menginap', 'Paket', 'Kegiatan'].map((category) => <option key={category}>{category}</option>)}</select></label>
+          <label className="market-price-filter"><span>Harga min</span><input type="number" min="0" value={filters.minPrice} onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })} placeholder="Rp" /></label>
+          <label className="market-price-filter"><span>Harga maks</span><input type="number" min="0" value={filters.maxPrice} onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })} placeholder="Rp" /></label>
+          <label className="market-available"><input type="checkbox" checked={filters.available} onChange={(event) => setFilters({ ...filters, available: event.target.checked })} />Tersedia</label>
+          <button className="market-primary" type="submit">Terapkan</button>
+        </form>
+        {servicesError ? <div className="market-empty"><p>{servicesError}</p><button className="market-primary" onClick={onRetry}>Coba lagi</button></div> : (
+          <div className="market-grid">
+            {orderedServices.map((service, index) => (
+              <a className={`market-card market-accent-${index % 5}`} href={`/booking/${service.slug}`} key={service.slug} onClick={(event) => { event.preventDefault(); navigate(`/booking/${service.slug}`); }}>
+                <div className="market-card-photo"><img src={service.images[0]} alt={service.name} loading="lazy" /></div>
+                <div className="market-card-copy"><div className="market-card-title"><h2>{service.name}</h2><span className="market-price-pill">{servicePrice(service)}</span></div><p>{service.description}</p><span className="market-badge">{service.badge}</span></div>
+              </a>
+            ))}
+            {!orderedServices.length && <p className="market-empty">Tidak ada layanan yang cocok dengan pencarian dan filter ini.</p>}
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (!selectedService) {
+    if (!servicesData && !servicesError) {
+      return <section className="market-page"><p className="market-empty">Memuat detail layanan…</p></section>;
+    }
+    return <section className="market-page"><div className="market-empty"><p>{servicesError || 'Layanan tidak ditemukan.'}</p><button className="market-primary" onClick={() => navigate('/booking')}>Kembali ke katalog</button></div></section>;
+  }
+
+  return <ServiceDetail
+    key={selectedService.slug}
+    service={selectedService}
+    services={services}
+    paymentDetails={paymentDetails}
+    user={user}
+    route={route}
+    navigate={navigate}
+    onRequireLogin={onRequireLogin}
+  />;
+}
+
+function ServiceDetail({ service, services, paymentDetails, user, route, navigate, onRequireLogin }) {
+  const [activeImage, setActiveImage] = useState(0);
+  const [date, setDate] = useState(service.fixedDate || today());
+  const [people, setPeople] = useState(1);
+  const [nights, setNights] = useState(1);
+  const [step, setStep] = useState(0);
+  const [customerName, setCustomerName] = useState(user?.fullName || '');
+  const [customerWhatsapp, setCustomerWhatsapp] = useState('');
+  const [notes, setNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [order, setOrder] = useState(null);
+  const total = service.price == null ? null : service.price * Number(people || 0) * (service.nights ? Number(nights || 0) : 1);
+  const confirmationMessage = order
+    ? `Halo, saya ingin konfirmasi pesanan ${order.bookingCode}. Nama: ${customerName}. Tanggal: ${formatDate(date)}. Jumlah orang: ${people}.${service.nights ? ` Jumlah malam: ${nights}.` : ''}${order.totalAmount == null ? '' : ` Total: ${rupiah(order.totalAmount)}.`} Metode: ${order.paymentMethod === 'BANK_TRANSFER' ? 'Transfer bank' : order.paymentMethod === 'ONSITE' ? 'Bayar di lokasi' : 'Menunggu konfirmasi harga'}.`
+    : '';
+
+  useEffect(() => {
+    if (user) {
+      setCustomerName(user.fullName || '');
+      api('/auth/me').then((response) => {
+        const phone = response.user?.phone_number || '';
+        setCustomerWhatsapp((previous) => previous || phone);
+      }).catch((requestError) => setError(`Nomor kontak akun tidak dapat dimuat: ${requestError.message}`));
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!route.checkoutRequested || !user) return;
+    const raw = localStorage.getItem(bookingResumeKey);
+    if (raw) {
+      try {
+        const saved = JSON.parse(raw);
+        if (saved.serviceSlug === service.slug) {
+          setDate(saved.date || service.fixedDate || today());
+          setPeople(Number(saved.people) || 1);
+          setNights(Number(saved.nights) || 1);
+          setNotes(saved.notes || '');
+        }
+      } catch {
+        localStorage.removeItem(bookingResumeKey);
+      }
+    }
+    localStorage.removeItem(bookingResumeKey);
+    setStep(1);
+  }, [route.checkoutRequested, service, user]);
+
+  function beginCheckout() {
+    setError('');
+    if (!date || date < today()) {
+      setError('Pilih tanggal yang valid dan tidak lampau.');
+      return;
+    }
+    if (!Number.isInteger(Number(people)) || Number(people) < 1 || Number(people) > 30) {
+      setError('Jumlah orang harus antara 1 dan 30.');
+      return;
+    }
+    if (service.nights && (!Number.isInteger(Number(nights)) || Number(nights) < 1 || Number(nights) > 30)) {
+      setError('Jumlah malam harus antara 1 dan 30.');
+      return;
+    }
+    if (!user) {
+      onRequireLogin({ serviceSlug: service.slug, date, people, nights, notes });
+      return;
+    }
+    if (user.role !== 'VISITOR') {
+      setError('Akun pengelola tidak dapat membuat pesanan pengunjung.');
+      return;
+    }
+    setStep(1);
+  }
+
+  async function submitOrder(event) {
+    event.preventDefault();
+    setError('');
+    if (!agreed) {
+      setError('Setujui aturan berkunjung sebelum melanjutkan.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await api('/bookings/marketplace', {
+        method: 'POST',
+        body: JSON.stringify({
+          serviceSlug: service.slug,
+          visitDate: date,
+          groupSize: Number(people),
+          nights: Number(nights),
+          customerName,
+          customerWhatsapp,
+          notes,
+          paymentMethod: service.price == null ? null : paymentMethod,
+          agreed
+        })
+      });
+      setOrder(created);
+      setStep(3);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const alternatives = services.filter((item) => item.slug !== service.slug).slice(0, 4);
+  return (
+    <section className="market-page market-detail-page">
+      <div className="market-breadcrumb"><button onClick={() => navigate('/booking')}>Katalog layanan</button><ChevronRight size={14} /><span>{service.name}</span></div>
+      <button className="market-back" onClick={() => navigate('/booking')}><ArrowLeft size={16} /> Kembali ke katalog</button>
+      <div className="market-detail-grid">
+        <div className="market-detail-main">
+          <div className="market-gallery">
+            <div className="market-gallery-main"><img src={service.images[activeImage]} alt={service.name} /></div>
+            <div className="market-thumbnails">{service.images.slice(1, 4).map((src, index) => <button key={src} className={index + 1 === activeImage ? 'active' : ''} onClick={() => setActiveImage(index + 1)} aria-label={`Lihat foto ${index + 2}`}><img src={src} alt="" loading="lazy" /></button>)}</div>
+          </div>
+          <span className="market-eyebrow">{service.category}</span>
+          <h1>{service.name}</h1>
+          <div className="market-detail-badges"><span className="market-price-pill">{servicePrice(service)}</span><span className="market-badge">{service.badge}</span></div>
+          <p className="market-description">{service.description}</p>
+          <div className="market-detail-lists">
+            <section><h2>Sudah termasuk</h2><ul>{service.includes.map((item) => <li key={item}><Check size={16} />{item}</li>)}</ul></section>
+            <section><h2>Perlu diketahui</h2><ul>{service.notes.map((item) => <li key={item}><Clock3 size={16} />{item}</li>)}</ul></section>
+            <section><h2>Aturan berkunjung</h2><ul>{service.rules.map((item) => <li key={item}><ShieldCheck size={16} />{item}</li>)}</ul></section>
+          </div>
+        </div>
+        <aside className="market-booking-box">
+          {step === 0 && <>
+            <span className="market-eyebrow">Atur pesanan</span><h2>Rencanakan kunjungan</h2>
+            <label>Tanggal<input type="date" min={service.fixedDate || today()} max={service.fixedDate || undefined} value={date} onChange={(event) => setDate(event.target.value)} /></label>
+            <label>Jumlah orang<input type="number" min="1" max="30" value={people} onChange={(event) => setPeople(event.target.value)} /></label>
+            {service.nights && <label>Jumlah malam<input type="number" min="1" max="30" value={nights} onChange={(event) => setNights(event.target.value)} /></label>}
+            <div className="market-total"><span>{total == null ? 'Harga' : `Total · ${people} orang${service.nights ? ` · ${nights} malam` : ''}`}</span><strong>{total == null ? 'Hubungi pengelola' : rupiah(total)}</strong></div>
+            {error && <p className="market-error">{error}</p>}
+            <button className="market-primary market-wide" onClick={beginCheckout}>{service.price == null ? 'Ajukan permintaan' : 'Pesan sekarang'}<ArrowRight size={17} /></button>
+            <a className="market-whatsapp market-wide" href={whatsappUrl(`Halo, saya ingin bertanya tentang ${service.name} di Gebong Memarong. Tanggal: ${date}. Jumlah orang: ${people}.${service.nights ? ` Jumlah malam: ${nights}.` : ''}`)} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Tanya via WhatsApp</a>
+          </>}
+          {step > 0 && step < 3 && <>
+            <div className="market-progress"><span className={step >= 1 ? 'active' : ''}>1 <small>Data pemesan</small></span><i /><span className={step >= 2 ? 'active' : ''}>2 <small>Ringkasan & bayar</small></span><i /><span>3 <small>Selesai</small></span></div>
+            {step === 1 ? <form className="market-checkout-form" onSubmit={(event) => { event.preventDefault(); setError(''); if (!customerName.trim() || !customerWhatsapp.trim()) { setError('Nama dan nomor WhatsApp wajib diisi.'); return; } setStep(2); }}>
+              <h2>Data pemesan</h2><p>{formatDate(date)} · {people} orang{service.nights ? ` · ${nights} malam` : ''}</p>
+              <label>Nama pemesan<input value={customerName} onChange={(event) => setCustomerName(event.target.value)} required minLength="2" maxLength="120" /></label>
+              <label>Nomor WhatsApp<input type="tel" value={customerWhatsapp} onChange={(event) => setCustomerWhatsapp(event.target.value)} required placeholder="Contoh: 08xxxxxxxxxx" /></label>
+              <label>Catatan<textarea rows="3" maxLength="1000" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Catatan untuk pengelola (opsional)" /></label>
+              {error && <p className="market-error">{error}</p>}<button className="market-primary market-wide">Lanjutkan<ArrowRight size={17} /></button>
+            </form> : <form className="market-checkout-form" onSubmit={submitOrder}>
+              <h2>Ringkasan & pembayaran</h2><div className="market-summary"><span>{service.name}</span><span>{formatDate(date)} · {people} orang{service.nights ? ` · ${nights} malam` : ''}</span><strong>{total == null ? 'Harga dikonfirmasi pengelola' : rupiah(total)}</strong></div>
+              {total != null && <fieldset className="market-payment-options"><legend>Metode bayar</legend><label><input type="radio" name="payment" checked={paymentMethod === 'BANK_TRANSFER'} onChange={() => setPaymentMethod('BANK_TRANSFER')} /><CreditCard size={16} /> Transfer bank</label><label><input type="radio" name="payment" checked={paymentMethod === 'ONSITE'} onChange={() => setPaymentMethod('ONSITE')} /><MapPin size={16} /> Bayar di lokasi</label></fieldset>}
+              <label className="market-agreement"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /> Saya menyetujui aturan berkunjung.</label>
+              {error && <p className="market-error">{error}</p>}<button className="market-primary market-wide" disabled={busy || !agreed}>{busy ? 'Mengirim pesanan…' : 'Konfirmasi pesanan'}<ArrowRight size={17} /></button>
+              <button className="market-text-button" type="button" onClick={() => { setError(''); setStep(1); }}><ChevronLeft size={15} /> Kembali ke data pemesan</button>
+            </form>}
+          </>}
+          {step === 3 && order && <div className="market-success"><div className="market-progress"><span className="active">1<small>Data pemesan</small></span><i /><span className="active">2<small>Ringkasan & bayar</small></span><i /><span className="active">3<small>Selesai</small></span></div><CheckCircle2 size={37} /><span className="market-eyebrow">Pesanan berhasil dikirim</span><h2>{order.bookingCode}</h2><strong>Menunggu konfirmasi</strong><p>{total == null ? 'Pengelola akan menghubungi untuk konfirmasi harga dan jadwal.' : `Total pesanan: ${rupiah(order.totalAmount)}.`}</p>
+            {order.paymentMethod === 'BANK_TRANSFER' && <div className="market-bank-details"><strong>Instruksi pembayaran transfer</strong><span>Bank: {paymentDetails.bankName || 'Hubungi pengelola'}</span><span>No. rekening: {paymentDetails.accountNumber || 'Hubungi pengelola'}</span><span>Atas nama: {paymentDetails.accountHolder || 'Hubungi pengelola'}</span></div>}
+            <p>Status pesanan: Menunggu konfirmasi.</p><a className="market-primary market-wide" href={whatsappUrl(confirmationMessage)} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Konfirmasi via WhatsApp</a><button className="market-text-button" onClick={() => navigate('/booking/pesanan-saya')}>Lihat Pesanan saya<ArrowRight size={15} /></button>
+          </div>}
+        </aside>
+      </div>
+      <section className="market-related"><h2>Layanan lainnya</h2><div className="market-related-grid">{alternatives.map((item, index) => <a className={`market-card market-accent-${index}`} href={`/booking/${item.slug}`} key={item.slug} onClick={(event) => { event.preventDefault(); navigate(`/booking/${item.slug}`); }}><div className="market-card-photo"><img src={item.images[0]} alt={item.name} loading="lazy" /></div><div className="market-card-copy"><h3>{item.name}</h3><span className="market-price-pill">{servicePrice(item)}</span></div></a>)}</div></section>
+    </section>
+  );
 }
 
 function AuthDialog({ onClose, onSignedIn }) {
@@ -211,9 +539,13 @@ function BookingDialog({ selection, onClose, onComplete, user }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const itemName = selection.item.name;
-  const unitPrice = selection.type === 'VISIT' ? entryFee : null;
+  const unitPrice = selection.type === 'VISIT'
+    ? entryFee
+    : Number(selection.item.price ?? selection.item.ticketPrice) || null;
   const eventStartDate = String(selection.item.startDate || '').slice(0, 10);
-  const defaultDate = selection.type === 'EVENT' && eventStartDate > today() ? eventStartDate : today();
+  const defaultDate = ['EVENT', 'PACKAGE'].includes(selection.type) && eventStartDate > today()
+    ? eventStartDate
+    : today();
 
   async function submit(event) {
     event.preventDefault();
@@ -249,7 +581,7 @@ function BookingDialog({ selection, onClose, onComplete, user }) {
           <span className="success-icon"><Check size={24} /></span>
           <span className="eyebrow">Pemesanan diterima</span>
           <h2>Perjalananmu mulai terasa dekat.</h2>
-          <p>Nomor pemesanan <strong>#{result.bookingId}</strong> · {selection.type === 'VISIT' ? rupiah(result.totalAmount) : 'Hubungi pengelola'}. Status pembayaran menunggu konfirmasi manual pengelola.</p>
+          <p>Nomor pemesanan <strong>#{result.bookingId}</strong> · {result.totalAmount != null ? rupiah(result.totalAmount) : 'Hubungi pengelola'}. Status pembayaran menunggu konfirmasi manual pengelola.</p>
           <button className="button button-dark button-full" onClick={onClose}>Selesai</button>
         </div>
       ) : (
@@ -411,6 +743,20 @@ function AdminPanel({ onClose, catalog, onRefresh }) {
     }
   }
 
+  async function updateBookingStatus(booking, bookingStatus) {
+    setError('');
+    try {
+      await api(`/bookings/admin/${booking.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ bookingStatus })
+      });
+      setNotice(`Status pesanan ${booking.bookingCode || `#${booking.id}`} diperbarui.`);
+      await load();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
   const tabs = [
     ['bookings', 'Pemesanan'], ['attractions', 'Tempat wisata'], ['packages', 'Paket wisata'],
     ['events', 'Event budaya'], ['guides', 'Pemandu']
@@ -429,11 +775,14 @@ function AdminPanel({ onClose, catalog, onRefresh }) {
       {notice && <p className="notice success-notice">{notice}</p>}
       {tab === 'bookings' && (
         <div className="table-wrap">
-          <table><thead><tr><th>Tamu</th><th>Perjalanan</th><th>Tanggal</th><th>Total</th><th>Pembayaran</th></tr></thead>
+          <table><thead><tr><th>Tamu</th><th>Perjalanan</th><th>Tanggal</th><th>Total</th><th>Status pesanan</th><th>Pembayaran</th></tr></thead>
             <tbody>{bookings.map((item) => <tr key={item.id}>
               <td><strong>{item.customerName}</strong><small>{item.customerEmail || 'Email belum tersedia'}</small></td>
-              <td>{item.attractionName || item.packageName || item.eventName || (item.guideName ? `Pemandu · ${item.guideName}` : item.bookingType)}</td>
+              <td>{item.serviceName || item.attractionName || item.packageName || item.eventName || (item.guideName ? `Pemandu · ${item.guideName}` : item.bookingType)}</td>
               <td>{formatDate(item.visitDate)}</td><td>{bookingAmount(item)}</td>
+              <td>{item.serviceSlug ? <select value={item.bookingStatus} onChange={(event) => updateBookingStatus(item, event.target.value)}>
+                <option value="PENDING">Menunggu konfirmasi</option><option value="CONFIRMED">Dikonfirmasi</option><option value="COMPLETED">Selesai</option><option value="CANCELLED">Dibatalkan</option>
+              </select> : '—'}</td>
               <td><select value={item.paymentStatus} onChange={(event) => updatePayment(item, event.target.value)}>
                 <option value="PENDING">Menunggu</option><option value="PAID">Lunas</option><option value="CANCELLED">Dibatalkan</option>
               </select></td>
@@ -582,6 +931,9 @@ function GuidePanel({ onClose }) {
 export default function App() {
   const [catalog, setCatalog] = useState(initialCatalog);
   const [catalogError, setCatalogError] = useState('');
+  const [servicesData, setServicesData] = useState(null);
+  const [servicesError, setServicesError] = useState('');
+  const [route, setRoute] = useState(() => pageRoute());
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ewisata-user') || 'null'); } catch { return null; }
   });
@@ -594,6 +946,13 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState('');
 
+  function navigate(path) {
+    window.history.pushState({}, '', path);
+    setRoute(pageRoute());
+    setMobileMenu(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   async function loadCatalog() {
     try {
       const [attractions, packages, events, guides] = await Promise.all([
@@ -605,7 +964,21 @@ export default function App() {
       setCatalogError(error.message);
     }
   }
+  async function loadBookingServices() {
+    try {
+      setServicesData(await api('/booking-services'));
+      setServicesError('');
+    } catch (error) {
+      setServicesError(error.message);
+    }
+  }
   useEffect(() => { loadCatalog(); }, []);
+  useEffect(() => { loadBookingServices(); }, []);
+  useEffect(() => {
+    const handlePopState = () => setRoute(pageRoute());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   useEffect(() => {
     if (!('IntersectionObserver' in window)) {
       document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
@@ -623,7 +996,10 @@ export default function App() {
     return () => observer.disconnect();
   }, [catalog]);
 
-  const upcomingEvent = useMemo(() => catalog.events.find((event) => String(event.endDate).slice(0, 10) >= today()), [catalog.events]);
+  const upcomingEvent = useMemo(() => catalog.events.find((event) =>
+    String(event.endDate).slice(0, 10) >= today()
+    && !culturalAgenda.some((agenda) => agenda.title === event.name)
+  ), [catalog.events]);
 
   async function signedIn(session) {
     localStorage.setItem('ewisata-token', session.token);
@@ -631,7 +1007,17 @@ export default function App() {
     setUser(session.user);
     setAuthOpen(false);
     setNotice(`Senang bertemu, ${session.user.fullName}.`);
-    if (session.user.role === 'VISITOR') setDashboard('bookings');
+    let pending;
+    try {
+      pending = JSON.parse(localStorage.getItem(bookingResumeKey) || 'null');
+    } catch {
+      localStorage.removeItem(bookingResumeKey);
+    }
+    if (pending?.serviceSlug) {
+      navigate(`/booking/${pending.serviceSlug}?checkout=1`);
+    } else if (session.user.role === 'VISITOR' && route.page === 'home') {
+      setDashboard('bookings');
+    }
   }
 
   async function loadMyBookings() {
@@ -655,27 +1041,36 @@ export default function App() {
   }
 
   function startBooking(type, item) {
-    if (!user) {
-      setNotice('Masuk atau daftar dahulu untuk membuat pemesanan.');
-      setAuthOpen(true);
-      return;
-    }
-    if (user.role !== 'VISITOR') {
+    if (user && user.role !== 'VISITOR') {
       setNotice('Akun pengelola tidak dapat membuat pemesanan pengunjung.');
       return;
     }
-    setBooking({ type, item });
+    const slug = item?.slug || (type === 'VISIT'
+      ? 'tiket-masuk-kampung-adat'
+      : type === 'GUIDE'
+        ? 'tracking-hutan-adat'
+        : type === 'PACKAGE'
+          ? 'paket-lom-pedalaman'
+          : item?.name?.toLowerCase().includes('lom')
+            ? 'paket-lom-pedalaman'
+            : 'pertunjukan-tari-silat-musik');
+    navigate(`/booking/${slug}`);
   }
 
   return (
     <div className="site-shell">
-      <div className="announcement"><Leaf size={14} /> Destinasi budaya & alam di Belinyu, Bangka <span>—</span> <a href="#stories">Temukan kisahnya <ArrowUpRight size={13} /></a></div>
+      <div className="announcement"><Leaf size={14} /> Destinasi budaya & alam di Belinyu, Bangka <span>—</span> <a href={route.page === 'home' ? '#stories' : '/'} onClick={route.page === 'home' ? undefined : (event) => { event.preventDefault(); navigate('/'); }}>Temukan kisahnya <ArrowUpRight size={13} /></a></div>
       <header className="site-header">
-        <a className="brand" href="#" aria-label="Gebong Memarong beranda"><span className="brand-mark"><TreePine size={22} /></span><span>gebong<span className="brand-light">memarong</span><small>Belinyu, Bangka · Indonesia</small></span></a>
+        <a className="brand" href={route.page === 'home' ? '#' : '/'} onClick={route.page === 'home' ? undefined : (event) => { event.preventDefault(); navigate('/'); }} aria-label="Gebong Memarong beranda"><span className="brand-mark"><TreePine size={22} /></span><span>gebong<span className="brand-light">memarong</span><small>Belinyu, Bangka · Indonesia</small></span></a>
         <button className="menu-toggle icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Buka navigasi">{mobileMenu ? <X size={21} /> : <Menu size={21} />}</button>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
-          <a onClick={() => setMobileMenu(false)} href="#places">Tempat</a><a onClick={() => setMobileMenu(false)} href="#experiences">Pengalaman</a><a onClick={() => setMobileMenu(false)} href="#lodging">Penginapan</a><a onClick={() => setMobileMenu(false)} href="#activities">Kegiatan</a><a onClick={() => setMobileMenu(false)} href="#events">Agenda budaya</a><a onClick={() => setMobileMenu(false)} href="#booking">Cara booking</a>
-          {user?.role === 'VISITOR' && <button className="nav-quiet" onClick={() => openDashboard('bookings')}>Perjalananku</button>}
+          {route.page === 'home' ? <>
+            <a onClick={() => setMobileMenu(false)} href="#places">Tempat</a><a onClick={() => setMobileMenu(false)} href="#experiences">Pengalaman</a><a onClick={() => setMobileMenu(false)} href="#lodging">Penginapan</a><a onClick={() => setMobileMenu(false)} href="#activities">Kegiatan</a><a onClick={() => setMobileMenu(false)} href="#events">Agenda budaya</a><a onClick={() => setMobileMenu(false)} href="#booking">Cara booking</a>
+          </> : <>
+            <button className="nav-quiet" onClick={() => navigate('/booking')}>Katalog layanan</button>
+            <button className="nav-quiet" onClick={() => navigate('/booking/pesanan-saya')}>Pesanan saya</button>
+          </>}
+          {user?.role === 'VISITOR' && route.page === 'home' && <button className="nav-quiet" onClick={() => openDashboard('bookings')}>Perjalananku</button>}
           {user?.role === 'ADMIN' && <button className="nav-quiet" onClick={() => openDashboard('admin')}>Kelola</button>}
           {user?.role === 'GUIDE' && <button className="nav-quiet" onClick={() => openDashboard('guide')}>Ruang pemandu</button>}
           {user ? <button className="nav-account" onClick={signOut}>{user.fullName.split(' ')[0]} <span>· Keluar</span></button> : <button className="nav-account" onClick={() => setAuthOpen(true)}>Masuk <ArrowUpRight size={15} /></button>}
@@ -683,6 +1078,18 @@ export default function App() {
       </header>
 
       <main>
+        {route.page !== 'home' ? <BookingMarketplace
+          route={route}
+          servicesData={servicesData}
+          servicesError={servicesError}
+          onRetry={loadBookingServices}
+          user={user}
+          navigate={navigate}
+          onRequireLogin={(pending) => {
+            if (pending) localStorage.setItem(bookingResumeKey, JSON.stringify(pending));
+            setAuthOpen(true);
+          }}
+        /> : <>
         <section className="hero">
           <div className="hero-copy">
             <span className="eyebrow"><span className="eyebrow-dot" /> Jelajahi dengan hati</span>
@@ -733,21 +1140,31 @@ export default function App() {
           <SectionHeading eyebrow="Jelajahi perlahan" title="Tempat yang layak dikenang." copy="Setiap sudut menyimpan cerita—temukan yang ingin kamu bawa pulang." link={{ href: '#experiences', label: 'Semua pengalaman' }} />
           <PhotoGallery photos={placePhotos} className="place-photo-gallery" onDetail={setDetail} />
           <div className="card-grid place-grid">
-            {catalog.attractions.map((item, index) => <article className={`place-card reveal photo-crop-card-${index % 3}`} key={item.id}>
-              <div className="card-image-wrap"><ImagePanel src={placePhotos[index % placePhotos.length].src} alt={placePhotos[index % placePhotos.length].alt} placeholder={placePhotos[index % placePhotos.length].filename} position={index % 2 ? 'center 65%' : placePhotos[index % placePhotos.length].position} className={`card-art card-art-${index % 3}`} /><span className="image-index">0{index + 1}</span><span className="category-chip">{String(item.category).replaceAll('_', ' ')}</span></div>
-              <span className="catalog-photo-caption">{placePhotos[index % placePhotos.length].caption}</span>
-              <div className="card-body"><div><h3>{item.name}</h3><span className="card-location"><Compass size={13} />Belinyu, Kabupaten Bangka · Indonesia</span></div><p>{item.description || 'Informasi tempat akan diperbarui.'}</p><div className="card-bottom"><span>{rupiah(entryFee)} / orang</span><button className="round-arrow" aria-label={`Pesan kunjungan ke ${item.name}`} onClick={() => startBooking('VISIT', item)}><ArrowUpRight size={18} /></button></div><button className="photo-detail-button" type="button" onClick={() => setDetail({ title: item.name, category: String(item.category).replaceAll('_', ' '), description: item.description || 'Informasi tempat akan diperbarui.' })}>Lihat detail<ArrowRight size={15} /></button></div>
-            </article>)}
+            {catalog.attractions.map((item, index) => {
+              const fallbackPhoto = placePhotos[index % placePhotos.length];
+              const photo = {
+                ...fallbackPhoto,
+                src: item.imageUrl || fallbackPhoto.src,
+                alt: item.name,
+                caption: item.name
+              };
+              const description = item.description || 'Hubungi pengelola untuk informasi tempat ini.';
+              return <article className={`place-card reveal photo-crop-card-${index % 3}`} key={item.id}>
+                <div className="card-image-wrap"><ImagePanel src={photo.src} alt={photo.alt} position={index % 2 ? 'center 65%' : photo.position} className={`card-art card-art-${index % 3}`} /><span className="image-index">0{index + 1}</span><span className="category-chip">{String(item.category).replaceAll('_', ' ')}</span></div>
+                <span className="catalog-photo-caption">{photo.caption}</span>
+                <div className="card-body"><div><h3>{item.name}</h3><span className="card-location"><Compass size={13} />Belinyu, Kabupaten Bangka · Indonesia</span></div><p>{description}</p><div className="card-bottom"><span>{rupiah(entryFee)} / orang</span><button className="round-arrow" aria-label={`Pesan kunjungan ke ${item.name}`} onClick={() => startBooking('VISIT', item)}><ArrowUpRight size={18} /></button></div><button className="photo-detail-button" type="button" onClick={() => setDetail({ title: item.name, category: String(item.category).replaceAll('_', ' '), description })}>Lihat detail<ArrowRight size={15} /></button></div>
+              </article>;
+            })}
           </div>
-          {!catalogError && !catalog.attractions.length && <p className="empty-state">Informasi tempat wisata akan segera hadir.</p>}
+          {!catalogError && !catalog.attractions.length && <p className="empty-state">Terdapat 7 rumah adat: 4 untuk penginapan, 2 untuk museum dan galeri kriya, dan 1 balai adat. Tiket masuk Rp10.000 / orang.</p>}
         </section>
 
         <section className="experience-band reveal" id="experiences">
           <div className="experience-intro"><span className="eyebrow">Rancang hari yang bermakna</span><h2>Lebih dari melihat.<br /><em>Rasakan ceritanya.</em></h2><p>Pilih perjalanan yang sesuai ritmemu. Bersama pemandu lokal, langkah kecil bisa membuka banyak cerita.</p><div className="experience-marks"><span><Leaf size={18} /></span><span>Pelan-pelan, lebih dekat</span></div><PhotoGallery photos={experiencePhotos} className="experience-photo-gallery" onDetail={setDetail} /></div>
           <div className="experience-options">
-            <div className="experience-option"><span className="experience-icon"><Compass size={21} /></span><div><span className="eyebrow">01 — BERSAMA WARGA LOKAL</span><h3>Temani langkahmu.</h3><p>Pemandu lokal berbagi kisah dan menunjukkan sudut yang mungkin terlewat.</p><div className="guide-list">{catalog.guides.map((guide) => <div className="guide-row" key={guide.id}><span className="guide-avatar">{guide.name.charAt(0)}</span><span><strong>{guide.name}</strong><small>{guide.specialization || 'Pemandu lokal'}</small></span><span className="guide-price">Hubungi pengelola</span><button className="round-arrow" onClick={() => startBooking('GUIDE', guide)} aria-label={`Pesan pemandu ${guide.name}`}><ArrowUpRight size={17} /></button></div>)}</div></div></div>
+            <div className="experience-option"><span className="experience-icon"><Compass size={21} /></span><div><span className="eyebrow">01 — BERSAMA WARGA LOKAL</span><h3>Temani langkahmu.</h3><p>Informasi pemandu dan ketersediaan dapat ditanyakan kepada pengelola.</p><div className="guide-list">{catalog.guides.map((guide) => <div className="guide-row" key={guide.id}><span className="guide-avatar">{guide.name.charAt(0)}</span><span><strong>{guide.name}</strong><small>{guide.specialization || 'Pemandu lokal'}</small></span><span className="guide-price">Hubungi pengelola</span><button className="round-arrow" onClick={() => startBooking('GUIDE', guide)} aria-label={`Pesan pemandu ${guide.name}`}><ArrowUpRight size={17} /></button></div>)}{!catalog.guides.length && <div className="guide-row guide-row-empty"><span className="guide-avatar"><Compass size={15} /></span><span><strong>Pemandu lokal</strong><small>Hubungi pengelola untuk informasi ketersediaan.</small></span></div>}</div></div></div>
             <div className="experience-divider" />
-            <div className="experience-option"><span className="experience-icon"><TreePine size={21} /></span><div><span className="eyebrow">02 — PILIHAN YANG SUDAH DIRANGKAI</span><h3>Jelajah lebih utuh.</h3><p>Paket perjalanan yang merangkai tempat, waktu, dan pengalaman jadi satu.</p><div className="package-list">{catalog.packages.map((item) => <article className="package-row" key={item.id}><div><strong>{item.name}</strong><small>{item.durationDays} hari · {item.attractions?.length || 0} tempat</small></div><span>Hubungi pengelola</span><button className="round-arrow" onClick={() => startBooking('PACKAGE', item)} aria-label={`Pesan paket ${item.name}`}><ArrowUpRight size={17} /></button></article>)}</div></div>
+            <div className="experience-option"><span className="experience-icon"><TreePine size={21} /></span><div><span className="eyebrow">02 — PILIHAN YANG SUDAH DIRANGKAI</span><h3>Jelajah lebih utuh.</h3><p>Paket perjalanan yang merangkai tempat, waktu, dan pengalaman jadi satu.</p><div className="package-list">{catalog.packages.map((item) => <article className="package-row" key={item.id}><div><strong>{item.name}</strong><small>{item.startDate ? `${formatDate(item.startDate)} – ${formatDate(item.endDate)}` : `${item.durationDays} hari · ${item.attractions?.length || 0} tempat`}</small></div><span>{item.price == null ? 'Hubungi pengelola' : `${rupiah(item.price)}${item.pricePerPerson ? ' / orang' : ''}`}</span><button className="round-arrow" onClick={() => startBooking('PACKAGE', item)} aria-label={`Pesan paket ${item.name}`}><ArrowUpRight size={17} /></button></article>)}</div></div>
           </div>
           </div>
           {!catalog.packages.length && !catalog.guides.length && <p className="empty-state">Pilihan pemandu dan paket akan ditampilkan di sini.</p>}
@@ -760,9 +1177,10 @@ export default function App() {
             <div className="facility-grid">
               {lodgingFacilities.map(({ icon: Icon, title, text }) => <article className="facility-item" key={title}><span><Icon size={19} /></span><div><strong>{title}</strong><p>{text}</p></div></article>)}
             </div>
-            <WhatsAppLink className="button button-dark" message="Halo, saya ingin booking penginapan di Gebong Memarong untuk tanggal [tanggal]. Jumlah orang: [jumlah orang]. Kebutuhan: penginapan.">
+            <button className="button button-dark" type="button" onClick={() => startBooking('SERVICE', { slug: 'menginap-rumah-adat' })}>
               Booking via WhatsApp <MessageCircle size={17} />
-            </WhatsAppLink>
+            </button>
+            <WhatsAppLink className="text-link" message="Halo, saya ingin bertanya dahulu tentang penginapan di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].">Tanya dulu via WhatsApp <ArrowRight size={15} /></WhatsAppLink>
           </div>
           <figure className="lodging-photo"><ImagePanel src="/images/pengalaman-menginap.jpg" alt="Pengalaman menginap di rumah adat" position="center 50%" /><figcaption>Pengalaman menginap</figcaption></figure>
         </section>
@@ -785,7 +1203,8 @@ export default function App() {
                 <ImagePanel src={item.src} alt={item.alt} position="center 52%" />
                 <div className="agenda-item-copy"><span className="agenda-timing"><CalendarDays size={14} />{item.timing}</span><h3>{item.title}</h3><p>{item.description}</p>
                   {item.price ? <strong className="agenda-price">{rupiah(item.price)} / orang</strong> : null}
-                  <WhatsAppLink className="text-link" message={`Halo, saya ingin bertanya dan reservasi untuk ${item.title} di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].`}>Tanya / reservasi <ArrowRight size={15} /></WhatsAppLink>
+                  {item.price ? <button className="button button-warm" onClick={() => startBooking('PACKAGE', { name: item.title })}>Booking paket <ArrowRight size={15} /></button> : null}
+                  <WhatsAppLink className="text-link" message={`Halo, saya ingin bertanya dahulu tentang ${item.title} di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].`}>Tanya dulu <ArrowRight size={15} /></WhatsAppLink>
                 </div>
               </article>)}
             </div>
@@ -802,7 +1221,8 @@ export default function App() {
             <li><span>03</span><div><strong>Tunggu konfirmasi</strong><p>Pengelola akan mengonfirmasi reservasi.</p></div></li>
           </ol>
           <div className="booking-contact-actions">
-            <WhatsAppLink className="button button-dark" message="Halo, saya ingin booking di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang]. Kebutuhan: [menginap, makan bedulang, atau kegiatan]."><MessageCircle size={17} /> Hubungi via WhatsApp</WhatsAppLink>
+            <button className="button button-dark" onClick={() => navigate('/booking')}>Pilih layanan booking<ArrowRight size={17} /></button>
+            <WhatsAppLink className="button button-outline" message="Halo, saya ingin bertanya dahulu tentang layanan di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang]."><MessageCircle size={17} /> Tanya dulu via WhatsApp</WhatsAppLink>
             <InstagramLink className="button button-outline"><Instagram size={17} /> DM @gebongmemarong</InstagramLink>
           </div>
         </section>
@@ -825,14 +1245,17 @@ export default function App() {
                 <li>Jangan merusak bangunan, membuang sampah sembarangan, atau menyalakan api di luar area tungku.</li>
               </ul></div>
               <a className="button button-warm" href={contactConfig.mapsUrl} target="_blank" rel="noreferrer">Buka di Google Maps<MapPin size={16} /></a>
+              <button className="button button-dark" onClick={() => startBooking('VISIT', {})}>Booking tiket<ArrowRight size={16} /></button>
+              <WhatsAppLink className="text-link" message="Halo, saya ingin bertanya dahulu tentang kunjungan ke Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].">Tanya dulu via WhatsApp<MessageCircle size={15} /></WhatsAppLink>
             </div>
             <iframe className="visit-map" src={mapEmbedUrl} title="Peta Kampung Adat Gebong Memarong" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
           </div>
         </section>
 
-        <section className="closing-cta reveal"><div className="cta-leaf cta-leaf-one" /><div className="cta-leaf cta-leaf-two" /><span className="eyebrow">Perjalanan dimulai dari rasa ingin tahu</span><h2>Ambil jeda.<br /><em>Temukan yang berarti.</em></h2><WhatsAppLink className="button button-light" message="Halo, saya ingin booking di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang]. Kebutuhan: [menginap, makan bedulang, atau kegiatan].">Mulai booking <MessageCircle size={17} /></WhatsAppLink><span className="cta-foot">Gebong Memarong · Belinyu, Bangka</span></section>
+        <section className="closing-cta reveal"><div className="cta-leaf cta-leaf-one" /><div className="cta-leaf cta-leaf-two" /><span className="eyebrow">Perjalanan dimulai dari rasa ingin tahu</span><h2>Ambil jeda.<br /><em>Temukan yang berarti.</em></h2><button className="button button-light" onClick={() => navigate('/booking')}>Mulai booking <ArrowRight size={17} /></button><span className="cta-foot">Gebong Memarong · Belinyu, Bangka</span></section>
+        </>}
       </main>
-      <footer className="site-footer">
+      {route.page === 'home' ? <footer className="site-footer">
         <a className="brand" href="#"><span className="brand-mark"><TreePine size={22} /></span><span>gebong<span className="brand-light">memarong</span><small>Belinyu, Kabupaten Bangka</small></span></a>
         <p>{officialAddress}</p>
         <div className="footer-links"><a href="#places">Jelajahi</a><a href="#experiences">Pengalaman</a><a href="#events">Agenda</a></div>
@@ -840,12 +1263,12 @@ export default function App() {
         <div className="footer-contact"><InstagramLink><Instagram size={16} /> @gebongmemarong</InstagramLink><WhatsAppLink message="Halo, saya ingin booking di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang]. Kebutuhan: [menginap, makan bedulang, atau kegiatan]."><MessageCircle size={16} /> WhatsApp pengelola</WhatsAppLink></div>
         <div className="photo-credit"><strong>Kredit foto</strong><span>Foto udara kampung: Marisa World (Google Maps)</span></div>
         <span className="copyright">© 2026 Gebong Memarong</span>
-      </footer>
+      </footer> : <footer className="site-footer market-footer"><span>Gebong Memarong · Belinyu, Bangka</span><button onClick={() => navigate('/')}>Kembali ke beranda</button><WhatsAppLink message="Halo, saya ingin bertanya dahulu tentang layanan di Gebong Memarong.">Tanya dulu via WhatsApp</WhatsAppLink></footer>}
 
-      {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSignedIn={signedIn} />}
+      {authOpen && <AuthDialog onClose={() => { setAuthOpen(false); localStorage.removeItem(bookingResumeKey); }} onSignedIn={signedIn} />}
       {detail && <DetailDialog item={detail} onClose={() => setDetail(null)} />}
       {booking && <BookingDialog selection={booking} user={user} onClose={() => { setBooking(null); if (user?.role === 'VISITOR') loadMyBookings(); }} onComplete={() => { setNotice('Pemesanan berhasil dikirim.'); }} />}
-      <WhatsAppLink className="floating-booking" message="Halo, saya ingin booking di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang]. Kebutuhan: [menginap, makan bedulang, atau kegiatan]."><MessageCircle size={19} /><span>Booking</span></WhatsAppLink>
+      <button className="floating-booking" onClick={() => navigate('/booking')}><MessageCircle size={19} /><span>Booking</span></button>
     </div>
   );
 }

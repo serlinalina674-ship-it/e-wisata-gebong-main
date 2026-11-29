@@ -2,55 +2,38 @@
 
 Aplikasi wisata dengan dua aplikasi terpisah: React + Tailwind CSS untuk web, dan Express + MySQL untuk API.
 
-## Database
+## Cara menjalankan
 
-Dump awal disimpan di `api/sql/initial.sql`. Impor dump tersebut ke MySQL database `ewisata_gebong_memarong`, lalu jalankan `api/sql/upgrade.sql` **satu kali** pada database yang sama. Setelah itu jalankan `api/sql/official-info.sql` untuk menyamakan tiket masuk, alamat, jam buka, mengosongkan harga kategori yang belum ditetapkan, dan menghapus nilai waktu ketersediaan pemandu yang belum dikonfirmasi sebagai default. Skrip informasi resmi ini juga dapat dijalankan ulang jika perlu menyelaraskan data.
+1. Buka Laragon, lalu jalankan **MySQL**.
+2. Siapkan konfigurasi API sekali di `api/.env` (salin dari `.env.example` jika belum ada). Pengaturan lokal bawaan memakai MySQL `127.0.0.1:3306`, user `root`, password kosong, dan database `ewisata_gebong_memarong`. Isi `JWT_SECRET` dengan nilai acak minimal 32 karakter.
+3. Di terminal pertama:
 
-Skema dump awal dapat menjadi dasar direktori wisata dan pemesanan kunjungan/pemandu. Namun, belum ada struktur untuk paket dan event, konten deskriptif/foto, kredensial login, dan ketersediaan pemandu per tanggal. Pengguna lama di dump juga tidak memiliki email atau kata sandi; mereka tidak dapat masuk sampai akun ber-email dibuat. Admin dapat mengaktifkan akses pemandu yang sudah ada dari dashboard; pendaftar baru otomatis menjadi pengunjung.
+   ```powershell
+   cd C:\laragon\www\e-wisata-gebong-main\e-wisata-gebong-main\api
+   npm install
+   npm run db:setup
+   npm run dev
+   ```
 
-## Persiapan API
+   `db:setup` membuat database bila belum ada, mengimpor `initial.sql` hanya saat database belum memiliki tabel, menerapkan `upgrade.sql`, lalu mengisi data resmi dari `official-info.sql`. Upgrade dan seed dapat dijalankan ulang; akun dan pemesanan yang sudah ada tidak diimpor ulang atau dihapus.
 
-Buka terminal pertama di `api/`:
+4. Di terminal kedua:
 
-```powershell
-cd C:\laragon\www\e-wisata-gebong\api
-npm install
-Copy-Item .env.example .env
-```
+   ```powershell
+   cd C:\laragon\www\e-wisata-gebong-main\e-wisata-gebong-main\web-app
+   npm install
+   npm run dev
+   ```
 
-Isi pengaturan MySQL di `api/.env`, kemudian buat nilai rahasia JWT acak minimal 32 karakter. Contoh PowerShell:
+   API berjalan di `http://localhost:4000` dan web di `http://localhost:5173`. Status API dapat dicek di `http://localhost:4000/api/health`.
 
-```powershell
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-
-Salin hasilnya ke `JWT_SECRET`. Buat admin pertama dengan menambahkan `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` (minimal 8 karakter) ke `.env`, lalu jalankan:
-
-```powershell
-npm run create-admin
-npm run dev
-```
-
-API berjalan di `http://localhost:4000`. Pemeriksaan koneksi tersedia di `http://localhost:4000/api/health`.
-
-## Persiapan web
-
-Buka terminal kedua di `web-app/`:
-
-```powershell
-cd C:\laragon\www\e-wisata-gebong\web-app
-npm install
-Copy-Item .env.example .env
-npm run dev
-```
-
-Web berjalan di `http://localhost:5173`. Bila API memakai origin/port yang berbeda, perbarui `VITE_API_URL` pada `web-app/.env` dan `WEB_ORIGIN` pada `api/.env`.
+Untuk membuat admin pertama, isi `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` (minimal 8 karakter) di `api/.env`, lalu jalankan `npm run create-admin` dari folder `api`. Pendaftar dari web otomatis menjadi pengunjung. Bila API memakai alamat berbeda, sesuaikan `VITE_API_URL` di `web-app/.env` dan `WEB_ORIGIN` di `api/.env`.
 
 ## Fitur
 
 - Pengunjung: katalog tempat, paket, dan agenda budaya; pendaftaran/login; pemesanan kunjungan, paket, event, atau pemandu; status pemesanan.
 - Admin: kelola tempat, paket, event, dan akun pemandu; tinjau pemesanan serta konfirmasi pembayaran secara manual.
 - Pemandu: kelola spesialisasi/tarif dan ketersediaan per tanggal; lihat pemesanan yang ditugaskan.
-- Pembayaran online/payment gateway tidak termasuk. Ilustrasi alam pada halaman depan bersifat dekoratif; tambahkan foto dan informasi faktual melalui pengelolaan katalog.
+- Pembayaran online/payment gateway tidak termasuk. Foto dan informasi katalog awal menggunakan berkas lokal dan seed data resmi.
 
 Setiap aplikasi dijalankan secara independen pada terminalnya sendiri. Jangan commit file `.env` atau kredensial.
