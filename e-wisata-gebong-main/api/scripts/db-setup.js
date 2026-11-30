@@ -59,7 +59,9 @@ async function setup() {
     await connection.query(upgradeSql);
     const officialSql = await readFile(path.join(sqlDirectory, 'official-info.sql'), 'utf8');
     await connection.query(officialSql);
-    console.log('Applied idempotent schema upgrades and official catalog data.');
+    const adminSql = await readFile(path.join(sqlDirectory, 'admin.sql'), 'utf8');
+    await connection.query(adminSql);
+    console.log('Applied idempotent schema upgrades, official catalog data, and admin role migration.');
 
     const tables = await tableNames(connection);
     console.log(`Tables in ${database}:`);

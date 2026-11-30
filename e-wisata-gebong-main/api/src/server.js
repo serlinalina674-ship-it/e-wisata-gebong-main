@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pool from './db.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
@@ -14,9 +16,11 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 
 const app = express();
+const apiDirectory = path.dirname(fileURLToPath(import.meta.url));
 app.use(helmet());
 app.use(cors({ origin: process.env.WEB_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '1mb' }));
+app.use('/uploads', express.static(path.resolve(apiDirectory, '../uploads'), { maxAge: '1d' }));
 
 app.get('/api/health', async (req, res, next) => {
   try {

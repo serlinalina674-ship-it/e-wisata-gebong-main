@@ -59,6 +59,9 @@ CREATE TABLE IF NOT EXISTS cultural_events (
   KEY idx_cultural_events_dates (start_date, end_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+SET @upgrade_ddl = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'cultural_events' AND column_name = 'category'), 'SELECT 1', 'ALTER TABLE cultural_events ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT ''Agenda budaya'' AFTER event_name');
+PREPARE upgrade_stmt FROM @upgrade_ddl; EXECUTE upgrade_stmt; DEALLOCATE PREPARE upgrade_stmt;
+
 CREATE TABLE IF NOT EXISTS guide_availability (
   availability_id INT NOT NULL AUTO_INCREMENT,
   guide_id INT NOT NULL,

@@ -15,7 +15,7 @@ Aplikasi wisata dengan dua aplikasi terpisah: React + Tailwind CSS untuk web, da
    npm run dev
    ```
 
-   `db:setup` membuat database bila belum ada, mengimpor `initial.sql` hanya saat database belum memiliki tabel, menerapkan `upgrade.sql`, lalu mengisi data resmi dari `official-info.sql`. Upgrade dan seed dapat dijalankan ulang; akun dan pemesanan yang sudah ada tidak diimpor ulang atau dihapus.
+   `db:setup` membuat database bila belum ada, mengimpor `initial.sql` hanya saat database belum memiliki tabel, menerapkan `upgrade.sql` dan `admin.sql`, lalu mengisi data resmi dari `official-info.sql`. Upgrade dan seed dapat dijalankan ulang; akun, pengaturan, dan pemesanan yang sudah ada tidak diimpor ulang atau dihapus.
 
 4. Di terminal kedua:
 
@@ -32,7 +32,7 @@ Untuk membuat admin pertama, isi `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWOR
 ## Fitur
 
 - Pengunjung: katalog tempat, paket, dan agenda budaya; pendaftaran/login; pemesanan kunjungan, paket, event, atau pemandu; status pemesanan.
-- Admin: kelola tempat, paket, event, dan akun pemandu; tinjau pemesanan serta konfirmasi pembayaran secara manual.
+- Admin: kelola konten Tempat/Pengalaman/Agenda, pengaturan situs, dan peran akun; unggah foto JPG/PNG/WebP hingga 3 MB. File foto tersimpan di `api/uploads`. Kelola juga layanan dan harga, ketersediaan penginapan, pemandu, serta pesanan.
 - Pemandu: kelola spesialisasi/tarif dan ketersediaan per tanggal; lihat pemesanan yang ditugaskan.
 - Pembayaran online/payment gateway tidak termasuk. Foto dan informasi katalog awal menggunakan berkas lokal dan seed data resmi.
 

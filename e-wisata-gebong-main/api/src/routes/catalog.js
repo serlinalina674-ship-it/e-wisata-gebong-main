@@ -3,17 +3,39 @@ import pool from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { isIsoDate } from '../validation.js';
 import { DAILY_OPENING_HOURS, OFFICIAL_ADDRESS, VISIT_TICKET_PRICE } from '../site-info.js';
-import { bookingPaymentDetails, bookingServices } from '../booking-config.js';
+import { listBookingServices } from '../booking-services.js';
+import { getSiteSettings } from '../site-settings.js';
 
 const router = Router();
 const adminOnly = [requireAuth, requireRole('ADMIN')];
 
-router.get('/booking-services', (req, res) => {
-  res.json({ services: bookingServices, paymentDetails: bookingPaymentDetails });
+router.get('/booking-services', async (req, res, next) => {
+  try {
+    const settings = await getSiteSettings(pool);
+    res.json({
+      services: await listBookingServices(pool),
+      paymentDetails: {
+        bankName: settings.bankName,
+        accountNumber: settings.accountNumber,
+        accountHolder: settings.accountHolder
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/settings', async (req, res, next) => {
+  try {
+    res.json(await getSiteSettings(pool));
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/attractions', async (req, res, next) => {
   try {
+    const settings = await getSiteSettings(pool);
     const [rows] = await pool.query(
       `SELECT attraction_id AS id, attraction_name AS name, category, ticket_price AS ticketPrice,
               description, address, image_url AS imageUrl, opening_hours AS openingHours
@@ -21,9 +43,9 @@ router.get('/attractions', async (req, res, next) => {
     );
     res.json(rows.map((row) => ({
       ...row,
-      ticketPrice: VISIT_TICKET_PRICE,
+      ticketPrice: settings.entryFee,
       address: OFFICIAL_ADDRESS,
-      openingHours: DAILY_OPENING_HOURS
+      openingHours: settings.openingHours
     })));
   } catch (error) {
     next(error);
@@ -56,9 +78,22 @@ router.get('/packages', async (req, res, next) => {
 router.get('/events', async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      `SELECT event_id AS id, event_name AS name, description, venue, start_date AS startDate,
+      `SELECT event_id AS id, event_name AS name, category, description, venue, start_date AS startDate,
               end_date AS endDate, ticket_price AS ticketPrice, image_url AS imageUrl
        FROM cultural_events WHERE is_published = 1 ORDER BY start_date`
+    );
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/experiences', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT content_id AS id, title AS name, description, category, image_url AS imageUrl
+       FROM site_content WHERE content_type = 'EXPERIENCE' AND is_published = 1
+       ORDER BY display_order, content_id`
     );
     res.json(rows);
   } catch (error) {
@@ -81,6 +116,7 @@ router.get('/guides', async (req, res, next) => {
 
 router.get('/admin/attractions', ...adminOnly, async (req, res, next) => {
   try {
+    const settings = await getSiteSettings(pool);
     const [rows] = await pool.query(
       `SELECT attraction_id AS id, attraction_name AS name, category, ticket_price AS ticketPrice,
               description, address, image_url AS imageUrl, opening_hours AS openingHours,
@@ -91,9 +127,9 @@ router.get('/admin/attractions', ...adminOnly, async (req, res, next) => {
     );
     res.json(rows.map((row) => ({
       ...row,
-      ticketPrice: VISIT_TICKET_PRICE,
+      ticketPrice: settings.entryFee,
       address: OFFICIAL_ADDRESS,
-      openingHours: DAILY_OPENING_HOURS
+      openingHours: settings.openingHours
     })));
   } catch (error) {
     next(error);

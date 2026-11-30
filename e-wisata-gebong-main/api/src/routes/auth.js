@@ -29,9 +29,9 @@ router.post('/register', async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, 12);
     const [result] = await pool.execute(
       'INSERT INTO users (full_name, phone_number, email, password_hash, role) VALUES (?, ?, ?, ?, ?)',
-      [fullName, phone, email, passwordHash, 'VISITOR']
+      [fullName, phone, email, passwordHash, 'USER']
     );
-    const user = { user_id: result.insertId, full_name: fullName, email, role: 'VISITOR' };
+    const user = { user_id: result.insertId, full_name: fullName, email, role: 'USER' };
     return res.status(201).json({ token: createToken(user), user: { fullName, email, role: user.role } });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {

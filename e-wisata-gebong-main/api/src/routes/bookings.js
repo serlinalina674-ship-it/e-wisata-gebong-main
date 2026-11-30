@@ -2,13 +2,26 @@ import { Router } from 'express';
 import pool from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { isIsoDate } from '../validation.js';
-import { VISIT_TICKET_PRICE } from '../site-info.js';
-import { getBookingService } from '../booking-config.js';
+import { findBookingService, listBookingServices } from '../booking-services.js';
 
 const router = Router();
 
-router.post('/marketplace', requireAuth, requireRole('VISITOR'), async (req, res, next) => {
-  const service = getBookingService(req.body.serviceSlug);
+function bookingStatusLabelServer(status) {
+  return ({
+    PENDING: 'Menunggu konfirmasi',
+    CONFIRMED: 'Dikonfirmasi',
+    COMPLETED: 'Selesai',
+    CANCELLED: 'Dibatalkan'
+  })[status] || status;
+}
+
+router.post('/marketplace', requireAuth, requireRole('USER'), async (req, res, next) => {
+  let service;
+  try {
+    service = await findBookingService(pool, req.body.serviceSlug);
+  } catch (error) {
+    return next(error);
+  }
   const visitDate = req.body.visitDate;
   const groupSize = Number(req.body.groupSize);
   const nights = Number(req.body.nights || 1);
@@ -56,17 +69,25 @@ router.post('/marketplace', requireAuth, requireRole('VISITOR'), async (req, res
         return res.status(503).json({ message: 'Ketersediaan penginapan sedang diperiksa. Coba kembali sebentar lagi.' });
       }
       lodgingLock = true;
-      const [conflicts] = await connection.execute(
-        `SELECT booking_id FROM bookings
-         WHERE service_slug = ? AND booking_status <> 'CANCELLED' AND payment_status <> 'CANCELLED'
-           AND visit_date < DATE_ADD(?, INTERVAL ? DAY)
-           AND DATE_ADD(visit_date, INTERVAL lodging_nights DAY) > ?
-         FOR UPDATE`,
-        [service.slug, visitDate, nights, visitDate]
-      );
-      if (conflicts.length >= service.capacityPerNight) {
-        await connection.rollback();
-        return res.status(409).json({ message: 'Penginapan penuh pada tanggal tersebut. Silakan pilih tanggal lain atau hubungi pengelola.' });
+      for (let night = 0; night < nights; night += 1) {
+        const occupiedDate = new Date(`${visitDate}T00:00:00Z`);
+        occupiedDate.setUTCDate(occupiedDate.getUTCDate() + night);
+        const date = occupiedDate.toISOString().slice(0, 10);
+        const [[occupied]] = await connection.execute(
+          `SELECT COUNT(*) AS count FROM bookings
+           WHERE service_slug = ? AND booking_status <> 'CANCELLED' AND payment_status <> 'CANCELLED'
+             AND visit_date <= ? AND DATE_ADD(visit_date, INTERVAL lodging_nights DAY) > ?
+           FOR UPDATE`,
+          [service.slug, date, date]
+        );
+        const [[blocked]] = await connection.execute(
+          'SELECT blocked_rooms FROM lodging_date_blocks WHERE blocked_date = ?',
+          [date]
+        );
+        if (Number(occupied.count) + Number(blocked?.blocked_rooms || 0) >= service.capacityPerNight) {
+          await connection.rollback();
+          return res.status(409).json({ message: `Penginapan penuh pada ${date}. Silakan pilih tanggal lain atau hubungi pengelola.` });
+        }
       }
     }
 
@@ -103,7 +124,7 @@ router.post('/marketplace', requireAuth, requireRole('VISITOR'), async (req, res
   }
 });
 
-router.post('/', requireAuth, requireRole('VISITOR'), async (req, res, next) => {
+router.post('/', requireAuth, requireRole('USER'), async (req, res, next) => {
   const { bookingType, visitDate, groupSize, attractionId, guideId, packageId, eventId, notes = '' } = req.body;
   const size = Number(groupSize);
   if (!['VISIT', 'GUIDE', 'PACKAGE', 'EVENT'].includes(bookingType)
@@ -122,14 +143,16 @@ router.post('/', requireAuth, requireRole('VISITOR'), async (req, res, next) => 
     if (bookingType === 'VISIT') {
       relatedId = Number(attractionId);
       const [rows] = await connection.execute(
-        'SELECT attraction_id FROM attractions WHERE attraction_id = ? AND is_published = 1',
+        `SELECT a.attraction_id, s.entry_fee FROM attractions a
+         JOIN site_settings s ON s.settings_id = 1
+         WHERE a.attraction_id = ? AND a.is_published = 1`,
         [relatedId]
       );
       if (!rows[0]) {
         await connection.rollback();
         return res.status(404).json({ message: 'Tempat wisata tidak ditemukan.' });
       }
-      price = VISIT_TICKET_PRICE * size;
+      price = Number(rows[0].entry_fee) * size;
     } else if (bookingType === 'GUIDE') {
       relatedId = Number(guideId);
       const [rows] = await connection.execute(
@@ -212,14 +235,14 @@ router.post('/', requireAuth, requireRole('VISITOR'), async (req, res, next) => 
   }
 });
 
-router.get('/mine', requireAuth, requireRole('VISITOR'), async (req, res, next) => {
+router.get('/mine', requireAuth, requireRole('USER'), async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
       `SELECT b.booking_id AS id, b.booking_type AS bookingType, b.visit_date AS visitDate,
               b.group_size AS groupSize,
               CASE
                 WHEN b.service_slug IS NOT NULL THEN b.total_amount
-                WHEN b.booking_type = 'VISIT' AND b.guide_id IS NULL THEN ${VISIT_TICKET_PRICE} * b.group_size
+                WHEN b.booking_type = 'VISIT' AND b.guide_id IS NULL THEN COALESCE(ss.entry_fee, 10000) * b.group_size
                 WHEN b.booking_type IN ('PACKAGE', 'EVENT') THEN b.total_amount
                 ELSE NULL
               END AS totalAmount,
@@ -235,6 +258,7 @@ router.get('/mine', requireAuth, requireRole('VISITOR'), async (req, res, next) 
        LEFT JOIN cultural_events e ON e.event_id = b.event_id
        LEFT JOIN guides g ON g.guide_id = b.guide_id
        LEFT JOIN users gu ON gu.user_id = g.user_id
+       LEFT JOIN site_settings ss ON ss.settings_id = 1
        WHERE b.user_id = ? ORDER BY b.visit_date DESC, b.booking_id DESC`,
       [req.user.userId]
     );
@@ -244,7 +268,7 @@ router.get('/mine', requireAuth, requireRole('VISITOR'), async (req, res, next) 
   }
 });
 
-router.patch('/marketplace/:code/cancel', requireAuth, requireRole('VISITOR'), async (req, res, next) => {
+router.patch('/marketplace/:code/cancel', requireAuth, requireRole('USER'), async (req, res, next) => {
   try {
     const [result] = await pool.execute(
       `UPDATE bookings SET booking_status = 'CANCELLED', payment_status = 'CANCELLED'
@@ -262,20 +286,32 @@ router.patch('/marketplace/:code/cancel', requireAuth, requireRole('VISITOR'), a
 
 router.patch('/admin/:id/status', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
   try {
-    const { bookingStatus } = req.body;
+    const bookingStatus = String(req.body.bookingStatus || '').trim();
     if (!['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(bookingStatus)) {
       return res.status(400).json({ message: 'Status pemesanan tidak valid.' });
     }
     const [existing] = await pool.execute(
-      'SELECT booking_id FROM bookings WHERE booking_id = ? AND service_slug IS NOT NULL',
+      'SELECT booking_id, booking_status AS bookingStatus FROM bookings WHERE booking_id = ?',
       [req.params.id]
     );
-    if (!existing.length) return res.status(404).json({ message: 'Pesanan katalog tidak ditemukan.' });
+    if (!existing.length) return res.status(404).json({ message: 'Pesanan tidak ditemukan.' });
+    const currentStatus = existing[0].bookingStatus;
+    const allowed = {
+      PENDING: ['CONFIRMED', 'CANCELLED'],
+      CONFIRMED: ['COMPLETED', 'CANCELLED'],
+      COMPLETED: [],
+      CANCELLED: []
+    };
+    if (!allowed[currentStatus]?.includes(bookingStatus)) {
+      return res.status(409).json({
+        message: `Status pesanan tidak dapat diubah dari ${bookingStatusLabelServer(currentStatus)} menjadi ${bookingStatusLabelServer(bookingStatus)}.`
+      });
+    }
     await pool.execute(
-      `UPDATE bookings SET booking_status = ?,
+      `UPDATE bookings SET booking_status = ?, updated_by = ?,
        payment_status = IF(? = 'CANCELLED', 'CANCELLED', payment_status)
-       WHERE booking_id = ? AND service_slug IS NOT NULL`,
-      [bookingStatus, bookingStatus, req.params.id]
+       WHERE booking_id = ?`,
+      [bookingStatus, req.user.userId, bookingStatus, req.params.id]
     );
     return res.json({ message: 'Status pesanan diperbarui.', bookingStatus });
   } catch (error) {
@@ -290,13 +326,15 @@ router.get('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) =
               b.group_size AS groupSize,
               CASE
                 WHEN b.service_slug IS NOT NULL THEN b.total_amount
-                WHEN b.booking_type = 'VISIT' AND b.guide_id IS NULL THEN ${VISIT_TICKET_PRICE} * b.group_size
+                WHEN b.booking_type = 'VISIT' AND b.guide_id IS NULL THEN COALESCE(ss.entry_fee, 10000) * b.group_size
                 WHEN b.booking_type IN ('PACKAGE', 'EVENT') THEN b.total_amount
                 ELSE NULL
               END AS totalAmount,
               b.payment_status AS paymentStatus, b.booking_status AS bookingStatus,
               b.payment_method AS paymentMethod, b.payment_reference AS paymentReference,
               b.paid_at AS paidAt, b.notes, b.booking_code AS bookingCode, b.service_slug AS serviceSlug,
+              b.user_id AS userId, b.customer_whatsapp AS customerWhatsapp,
+              b.lodging_nights AS lodgingNights, b.updated_by AS updatedBy, b.updated_at AS updatedAt,
               u.full_name AS customerName, u.email AS customerEmail,
               a.attraction_name AS attractionName, p.package_name AS packageName,
               e.event_name AS eventName, gu.full_name AS guideName
@@ -306,11 +344,14 @@ router.get('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) =
        LEFT JOIN cultural_events e ON e.event_id = b.event_id
        LEFT JOIN guides g ON g.guide_id = b.guide_id
        LEFT JOIN users gu ON gu.user_id = g.user_id
+       LEFT JOIN site_settings ss ON ss.settings_id = 1
        ORDER BY b.created_at DESC, b.booking_id DESC`
     );
+    const services = await listBookingServices(pool, { includeInactive: true });
+    const serviceNames = new Map(services.map((service) => [service.slug, service.name]));
     res.json(rows.map((row) => ({
       ...row,
-      serviceName: getBookingService(row.serviceSlug)?.name || null
+      serviceName: serviceNames.get(row.serviceSlug) || null
     })));
   } catch (error) {
     next(error);

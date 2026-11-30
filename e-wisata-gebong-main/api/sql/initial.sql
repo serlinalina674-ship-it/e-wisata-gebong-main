@@ -101,7 +101,7 @@ CREATE TABLE `users` (
   `user_id` int NOT NULL,
   `full_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `phone_number` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `role` enum('VISITOR','GUIDE','ADMIN') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` enum('USER','ADMIN','GUIDE','VISITOR') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'USER',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -113,8 +113,8 @@ INSERT INTO `users` (`user_id`, `full_name`, `phone_number`, `role`, `created_at
 (1, 'Admin Pengelola', '081200000001', 'ADMIN', '2026-11-03 05:43:14'),
 (2, 'Pemandu Contoh 1', '081200000002', 'GUIDE', '2026-11-03 05:43:14'),
 (3, 'Pemandu Contoh 2', '081200000003', 'GUIDE', '2026-11-03 05:43:14'),
-(4, 'Pengunjung Contoh 1', '081200000004', 'VISITOR', '2026-11-03 05:43:14'),
-(5, 'Pengunjung Contoh 2', '081200000005', 'VISITOR', '2026-11-03 05:43:14');
+(4, 'Pengunjung Contoh 1', '081200000004', 'USER', '2026-11-03 05:43:14'),
+(5, 'Pengunjung Contoh 2', '081200000005', 'USER', '2026-11-03 05:43:14');
 
 -- --------------------------------------------------------
 

@@ -2,12 +2,13 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 export async function api(path, options = {}) {
   const token = localStorage.getItem('ewisata-token');
+  const isMultipart = options.body instanceof FormData;
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(!isMultipart ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers
       }
@@ -18,6 +19,11 @@ export async function api(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || `Permintaan gagal (${response.status}).`);
   return data;
+}
+
+export function apiAssetUrl(path) {
+  if (!path || !path.startsWith('/uploads/')) return path;
+  return `${API_URL.replace(/\/api\/?$/, '')}${path}`;
 }
 
 export const rupiah = (value) => new Intl.NumberFormat('id-ID', {
