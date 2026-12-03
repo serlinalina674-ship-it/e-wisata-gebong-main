@@ -1,12 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import markerIconUrl from 'leaflet/dist/images/marker-icon.png';
+import markerIconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bath, BedDouble, Building2, CalendarDays,
-  Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Compass, CookingPot,
+  AlertCircle, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Compass, CookingPot,
   CreditCard, Flower2, Instagram, Leaf, MapPin, Menu, MessageCircle, Mountain,
   Search, ShieldCheck, Sparkles, Sprout, TreePine, Utensils, Wifi, Wheat, X
 } from 'lucide-react';
 import { api, apiAssetUrl, formatDate, rupiah } from './api.js';
-import { contactConfig, instagramUrl, mapEmbedUrl, updateContactSettings, whatsappUrl } from './config/contact.js';
+import { contactConfig, instagramUrl, updateContactSettings, whatsappUrl } from './config/contact.js';
 
 const initialCatalog = { attractions: [], packages: [], events: [], guides: [], experiences: [] };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -41,6 +46,11 @@ const eventPhotos = [
   { src: '/images/agenda-tari.jpg', filename: 'agenda-tari', caption: 'Tari', title: 'Tari', category: 'Agenda budaya', description: 'Tari Campak, Campak Darat, dan Mak Inang. Jadwal menyesuaikan, hubungi pengelola.', alt: 'Pertunjukan tari', position: 'center 55%' },
   { src: '/images/agenda-pencak-silat.jpg', filename: 'agenda-pencak-silat', caption: 'Pencak silat', title: 'Pencak silat', category: 'Agenda budaya', description: 'Silat Mapur. Jadwal menyesuaikan, hubungi pengelola.', alt: 'Pertunjukan pencak silat', position: 'center 48%' },
   { src: '/images/agenda-musik.jpg', filename: 'agenda-musik', caption: 'Musik', title: 'Musik', category: 'Agenda budaya', description: 'Musik Buluh Perindu. Jadwal menyesuaikan, hubungi pengelola.', alt: 'Pertunjukan musik', position: 'center 52%' }
+];
+const localPerformances = [
+  { ...eventPhotos[0], title: 'Tari Campak dan Mak Inang', description: 'Tari Campak, Campak Darat, dan Mak Inang sebagai sambutan' },
+  { ...eventPhotos[1], title: 'Silat Mapur', description: 'Pertunjukan silat tradisional Mapur. Jadwal sesuai reservasi' },
+  { ...eventPhotos[2], title: 'Musik Buluh Perindu', description: 'Alunan buluh perindu khas Mapur untuk menemani kunjungan' }
 ];
 const lodgingFacilities = [
   { icon: BedDouble, title: 'Kamar tradisional', text: 'Kasur, bantal, guling, dan tikar anyaman; tersedia bantal herbal anyaman daun berisi lada/sahang.' },
@@ -96,6 +106,129 @@ function PhotoGallery({ photos, className = '', onDetail }) {
   );
 }
 
+function InteractiveVisitMap() {
+  const mapElementRef = React.useRef(null);
+  const applyOriginRef = React.useRef(null);
+  const originMarkerRef = React.useRef(null);
+  const routeLineRef = React.useRef(null);
+  const [origin, setOrigin] = useState(null);
+  const [distance, setDistance] = useState(null);
+  const [locationError, setLocationError] = useState('');
+  const destination = [contactConfig.mapsLat, contactConfig.mapsLng];
+
+  useEffect(() => {
+    if (!mapElementRef.current) return undefined;
+    const destinationIcon = L.icon({
+      iconUrl: markerIconUrl,
+      iconRetinaUrl: markerIconRetinaUrl,
+      shadowUrl: markerShadowUrl,
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      tooltipAnchor: [16, -28],
+      shadowSize: [41, 41]
+    });
+    const map = L.map(mapElementRef.current, { zoomControl: true }).setView(destination, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(map);
+    L.marker(destination, { icon: destinationIcon })
+      .addTo(map)
+      .bindPopup('Kampung Adat Gebong Memarong');
+
+    const originIcon = L.divIcon({
+      className: 'visit-origin-marker',
+      html: '<svg viewBox="0 0 28 40" aria-hidden="true"><path d="M14 1C6.8 1 1 6.8 1 14c0 9.2 13 25 13 25s13-15.8 13-25C27 6.8 21.2 1 14 1Z" fill="#B5653F" stroke="#fff9ec" stroke-width="2"/><circle cx="14" cy="14" r="4.5" fill="#fff9ec"/></svg>',
+      iconSize: [28, 40],
+      iconAnchor: [14, 39]
+    });
+    function updateOrigin(point, fit = true) {
+      const coordinates = [point.lat, point.lng];
+      setOrigin({ lat: point.lat, lng: point.lng });
+      const radians = (value) => value * Math.PI / 180;
+      const latitudeDelta = radians(point.lat - destination[0]);
+      const longitudeDelta = radians(point.lng - destination[1]);
+      const haversine = Math.sin(latitudeDelta / 2) ** 2
+        + Math.cos(radians(destination[0])) * Math.cos(radians(point.lat))
+        * Math.sin(longitudeDelta / 2) ** 2;
+      setDistance(6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine)));
+      setLocationError('');
+
+      if (!originMarkerRef.current) {
+        originMarkerRef.current = L.marker(coordinates, { icon: originIcon, draggable: true }).addTo(map);
+        originMarkerRef.current.on('dragend', () => {
+          const moved = originMarkerRef.current.getLatLng();
+          updateOrigin(moved);
+        });
+      } else {
+        originMarkerRef.current.setLatLng(coordinates);
+      }
+      if (!routeLineRef.current) {
+        routeLineRef.current = L.polyline([coordinates, destination], { color: '#2F4A36', weight: 5, opacity: .9 }).addTo(map);
+      } else {
+        routeLineRef.current.setLatLngs([coordinates, destination]);
+      }
+      if (fit) map.fitBounds(L.latLngBounds([coordinates, destination]), { padding: [40, 40], maxZoom: 13 });
+    }
+    applyOriginRef.current = updateOrigin;
+
+    function handleMapClick(event) {
+      updateOrigin(event.latlng);
+    }
+    map.on('click', handleMapClick);
+    return () => {
+      map.off('click', handleMapClick);
+      map.remove();
+      originMarkerRef.current = null;
+      routeLineRef.current = null;
+      applyOriginRef.current = null;
+    };
+  }, []);
+
+  function useMyLocation() {
+    setLocationError('');
+    if (!navigator.geolocation) {
+      setLocationError('Lokasi tidak tersedia di perangkat ini, klik peta secara manual.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const point = L.latLng(coords.latitude, coords.longitude);
+        applyOriginRef.current?.(point);
+      },
+      (error) => {
+        setLocationError(error.code === error.PERMISSION_DENIED
+          ? 'Izin lokasi ditolak, klik peta secara manual'
+          : 'Lokasi tidak dapat dibaca, klik peta secara manual.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  const routeUrl = new URL('https://www.google.com/maps/dir/');
+  routeUrl.searchParams.set('api', '1');
+  routeUrl.searchParams.set('destination', `${destination[0]},${destination[1]}`);
+  if (origin) routeUrl.searchParams.set('origin', `${origin.lat},${origin.lng}`);
+
+  return (
+    <div className="visit-map-panel">
+      <div className="visit-map-toolbar">
+        <span>Klik peta untuk menandai titik asalmu</span>
+        <strong>Perkiraan jarak: {distance == null ? '-' : `${distance.toFixed(1)} km`}</strong>
+        <button type="button" className="visit-location-button" onClick={useMyLocation}><MapPin size={15} />Gunakan lokasiku</button>
+      </div>
+      <div className="visit-map-canvas" ref={mapElementRef} aria-label="Peta interaktif Kampung Adat Gebong Memarong" />
+      {locationError && <p className="visit-map-error" role="status">{locationError}</p>}
+      <p className="visit-map-note">Jarak adalah perkiraan garis lurus, jarak tempuh jalan bisa lebih jauh</p>
+      <div className="visit-map-actions">
+        <a className="visit-map-primary" href={routeUrl.toString()} target="_blank" rel="noreferrer">Buka rute di Google Maps<ArrowRight size={16} /></a>
+        <a className="visit-map-secondary" href={contactConfig.mapsUrl} target="_blank" rel="noreferrer">Lihat di Google Maps<MapPin size={16} /></a>
+      </div>
+    </div>
+  );
+}
+
 function PhotoMosaic() {
   return (
     <div className="photo-mosaic">
@@ -115,6 +248,16 @@ function WhatsAppLink({ message, className = '', children }) {
 
 function InstagramLink({ className = '', children }) {
   return <a className={className} href={instagramUrl()} target="_blank" rel="noreferrer">{children}</a>;
+}
+
+function DataError({ title, message, onRetry }) {
+  return (
+    <div className="global-error" role="alert">
+      <AlertCircle size={18} aria-hidden="true" />
+      <div><strong>{title}</strong><span>{message}</span></div>
+      <button type="button" onClick={onRetry}>Coba lagi</button>
+    </div>
+  );
 }
 
 function SectionHeading({ eyebrow, title, copy, link }) {
@@ -451,9 +594,13 @@ function ServiceDetail({ service, services, paymentDetails, user, route, navigat
         <aside className="market-booking-box">
           {step === 0 && <>
             <span className="market-eyebrow">Atur pesanan</span><h2>Rencanakan kunjungan</h2>
-            <label>Tanggal<input type="date" min={service.fixedDate || today()} max={service.fixedDate || undefined} value={date} onChange={(event) => setDate(event.target.value)} /></label>
-            <label>Jumlah orang<input type="number" min="1" max="30" value={people} onChange={(event) => setPeople(event.target.value)} /></label>
-            {service.nights && <label>Jumlah malam<input type="number" min="1" max="30" value={nights} onChange={(event) => setNights(event.target.value)} /></label>}
+            <div className="market-booking-fields">
+              <label>Tanggal kunjungan<input type="date" min={service.fixedDate || today()} max={service.fixedDate || undefined} value={date} onChange={(event) => setDate(event.target.value)} /></label>
+              <label>Jenis layanan<select value={service.slug} onChange={(event) => navigate(`/booking/${event.target.value}`)}>{services.map((item) => <option key={item.slug} value={item.slug}>{item.name} · {servicePrice(item)}</option>)}</select></label>
+              <label>Jumlah orang<input type="number" min="1" max="30" value={people} onChange={(event) => setPeople(event.target.value)} /></label>
+              {service.nights && <label>Jumlah malam<input type="number" min="1" max="30" value={nights} onChange={(event) => setNights(event.target.value)} /></label>}
+              <label className="market-booking-notes">Catatan tambahan<textarea rows="3" maxLength="1000" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Catatan untuk pengelola (opsional)" /></label>
+            </div>
             <div className="market-total"><span>{total == null ? 'Harga' : `Total · ${people} orang${service.nights ? ` · ${nights} malam` : ''}`}</span><strong>{total == null ? 'Hubungi pengelola' : rupiah(total)}</strong></div>
             {error && <p className="market-error">{error}</p>}
             <button className="market-primary market-wide" onClick={beginCheckout}>{service.price == null ? 'Ajukan permintaan' : 'Pesan sekarang'}<ArrowRight size={17} /></button>
@@ -1572,26 +1719,59 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
   useEffect(() => {
-    if (!('IntersectionObserver' in window)) {
-      document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
+    const revealAll = () => {
+      document.querySelectorAll('.reveal').forEach((element) => {
+        element.classList.remove('reveal-pending');
+        element.classList.add('is-visible');
+      });
+    };
+    if (typeof window.IntersectionObserver !== 'function'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      revealAll();
       return undefined;
     }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
+    const elements = [...document.querySelectorAll('.reveal:not(.is-visible)')];
+    let observer;
+    try {
+      observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('reveal-pending');
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.05, rootMargin: '0px 0px -5% 0px' });
+      elements.forEach((element) => {
+        element.classList.add('reveal-pending');
+        observer.observe(element);
+      });
+    } catch (error) {
+      console.warn('Scroll reveal gagal dimulai; semua konten ditampilkan.', error);
+      revealAll();
+      return undefined;
+    }
+    const fallbackTimer = window.setTimeout(() => {
+      elements.forEach((element) => {
+        if (!element.classList.contains('is-visible')) {
+          element.classList.remove('reveal-pending');
+          element.classList.add('is-visible');
         }
       });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal:not(.is-visible)').forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
+      observer.disconnect();
+    }, 1800);
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      observer.disconnect();
+    };
   }, [catalog]);
 
   const upcomingEvent = useMemo(() => catalog.events.find((event) =>
     String(event.endDate).slice(0, 10) >= today()
     && !culturalAgenda.some((agenda) => agenda.title === event.name)
   ), [catalog.events]);
+  const shortOpeningHours = String(siteSettings.openingHours || '').match(/\d{2}\.\d{2}\s*-\s*\d{2}\.\d{2}/)?.[0]
+    || siteSettings.openingHours;
 
   async function signedIn(session) {
     localStorage.setItem('ewisata-token', session.token);
@@ -1709,14 +1889,14 @@ export default function App() {
         </section>
 
         <section className="facts-strip reveal" aria-label="Informasi ringkas">
-          <article><strong>7</strong><span>Rumah adat</span></article>
-          <article><strong>4</strong><span>Rumah penginapan</span></article>
-          <article><strong>{rupiah(siteSettings.entryFee)}</strong><span>Tiket masuk / orang</span></article>
-          <article><strong>{siteSettings.openingHours}</strong><span>Buka setiap hari</span></article>
+          <div className="facts-grid">
+            <article><strong>7</strong><span>Rumah adat</span></article>
+            <article><strong>4</strong><span>Rumah penginapan</span></article>
+            <article><strong>{rupiah(siteSettings.entryFee)}</strong><span>Tiket masuk / orang</span></article>
+            <article><strong>{shortOpeningHours}</strong><span>Buka setiap hari</span></article>
+          </div>
         </section>
 
-        {catalogError && <div className="global-error"><strong>Katalog belum dapat dimuat.</strong> {catalogError} <button onClick={loadCatalog}>Coba lagi</button></div>}
-        {settingsError && <div className="global-error"><strong>Pengaturan situs belum dapat dimuat.</strong> {settingsError} <button onClick={loadSiteSettings}>Coba lagi</button></div>}
         {notice && <div className="toast"><span>{notice}</span><button aria-label="Tutup pesan" onClick={() => setNotice('')}><X size={15} /></button></div>}
 
         {dashboard === 'admin' && <AdminPanel catalog={catalog} siteSettings={siteSettings} onSettingsRefresh={updateSiteSettings} onClose={() => setDashboard('')} onRefresh={loadCatalog} />}
@@ -1747,6 +1927,7 @@ export default function App() {
         </section>
 
         <section className="content-section reveal" id="places">
+          {catalogError && <DataError title="Katalog belum dapat dimuat." message={catalogError} onRetry={loadCatalog} />}
           <SectionHeading eyebrow="Jelajahi perlahan" title="Tempat yang layak dikenang." copy="Setiap sudut menyimpan cerita—temukan yang ingin kamu bawa pulang." link={{ href: '#experiences', label: 'Semua pengalaman' }} />
           <PhotoGallery photos={placePhotos} className="place-photo-gallery" onDetail={setDetail} />
           <div className="card-grid place-grid">
@@ -1759,8 +1940,11 @@ export default function App() {
                 caption: item.name
               };
               const description = item.description || 'Hubungi pengelola untuk informasi tempat ini.';
+              const categoryLabel = item.name === 'Tracking Hutan Adat'
+                ? 'Alam'
+                : String(item.category).replaceAll('_', ' ');
               return <article className={`place-card reveal photo-crop-card-${index % 3}`} key={item.id}>
-                <div className="card-image-wrap"><ImagePanel src={photo.src} alt={photo.alt} position={index % 2 ? 'center 65%' : photo.position} className={`card-art card-art-${index % 3}`} /><span className="category-chip">{String(item.category).replaceAll('_', ' ')}</span></div>
+                <div className="card-image-wrap"><ImagePanel src={photo.src} alt={photo.alt} position={index % 2 ? 'center 65%' : photo.position} className={`card-art card-art-${index % 3}`} /><span className="category-chip">{categoryLabel}</span></div>
                 <div className="card-body"><h3>{item.name}</h3><p>{description}</p><span className="card-info-line"><MapPin size={13} />Belinyu, Bangka</span><button className="photo-detail-button" type="button" onClick={() => setDetail({ title: item.name, category: String(item.category).replaceAll('_', ' '), description })}>Lihat detail<ArrowRight size={15} /></button></div>
               </article>;
             })}
@@ -1769,12 +1953,22 @@ export default function App() {
         </section>
 
         <section className="experience-band reveal" id="experiences">
-          <div className="experience-intro"><span className="eyebrow">Rancang hari yang bermakna</span><h2>Lebih dari melihat.<br /><em>Rasakan ceritanya.</em></h2><p>Pilih perjalanan yang sesuai ritmemu. Bersama pemandu lokal, langkah kecil bisa membuka banyak cerita.</p><div className="experience-marks"><span><Leaf size={18} /></span><span>Pelan-pelan, lebih dekat</span></div><PhotoGallery photos={experiencePhotos} className="experience-photo-gallery" onDetail={setDetail} /></div>
-          <div className="experience-options">
-            <div className="experience-option"><span className="experience-icon"><Compass size={21} /></span><div><span className="eyebrow">01 — BERSAMA WARGA LOKAL</span><h3>Temani langkahmu.</h3><p>Informasi pemandu dan ketersediaan dapat ditanyakan kepada pengelola.</p><div className="guide-list">{catalog.guides.map((guide) => <div className="guide-row" key={guide.id}><span className="guide-avatar">{guide.name.charAt(0)}</span><span><strong>{guide.name}</strong><small>{guide.specialization || 'Pemandu lokal'}</small></span><span className="guide-price">Hubungi pengelola</span><button className="round-arrow" onClick={() => startBooking('GUIDE', guide)} aria-label={`Pesan pemandu ${guide.name}`}><ArrowUpRight size={17} /></button></div>)}{!catalog.guides.length && <div className="guide-row guide-row-empty"><span className="guide-avatar"><Compass size={15} /></span><span><strong>Pemandu lokal</strong><small>Hubungi pengelola untuk informasi ketersediaan.</small></span></div>}</div></div></div>
-            <div className="experience-divider" />
-            <div className="experience-option"><span className="experience-icon"><TreePine size={21} /></span><div><span className="eyebrow">02 — PILIHAN YANG SUDAH DIRANGKAI</span><h3>Jelajah lebih utuh.</h3><p>Paket perjalanan yang merangkai tempat, waktu, dan pengalaman jadi satu.</p><div className="package-list">{catalog.packages.map((item) => <article className="package-row" key={item.id}><div><strong>{item.name}</strong><small>{item.startDate ? `${formatDate(item.startDate)} – ${formatDate(item.endDate)}` : `${item.durationDays} hari · ${item.attractions?.length || 0} tempat`}</small></div><span>{item.price == null ? 'Hubungi pengelola' : `${rupiah(item.price)}${item.pricePerPerson ? ' / orang' : ''}`}</span><button className="round-arrow" onClick={() => startBooking('PACKAGE', item)} aria-label={`Pesan paket ${item.name}`}><ArrowUpRight size={17} /></button></article>)}</div></div>
+          <div className="experience-heading">
+            <div className="experience-marks"><span><Leaf size={15} /></span><span>Pelan-pelan, lebih dekat</span></div>
+            <h2>Jelajah lebih utuh.</h2>
+            <p>Paket perjalanan yang merangkai tempat, waktu, dan pengalaman jadi satu.</p>
           </div>
+          <PhotoGallery photos={experiencePhotos} className="experience-photo-gallery" onDetail={setDetail} />
+          <div className="experience-support">
+            <div className="experience-story">
+              <span className="eyebrow">Rancang hari yang bermakna</span>
+              <h2>Lebih dari melihat.<br /><em>Rasakan ceritanya.</em></h2>
+              <p>Pilih perjalanan yang sesuai ritmemu. Bersama pemandu lokal, langkah kecil bisa membuka banyak cerita.</p>
+            </div>
+            <div className="experience-options">
+              <div className="experience-option"><span className="experience-icon"><Compass size={19} /></span><div><span className="eyebrow">01 — BERSAMA WARGA LOKAL</span><h3>Temani langkahmu.</h3><p>Informasi pemandu dan ketersediaan dapat ditanyakan kepada pengelola.</p><div className="guide-list">{catalog.guides.map((guide) => <div className="guide-row" key={guide.id}><span className="guide-avatar">{guide.name.charAt(0)}</span><span><strong>{guide.name}</strong><small>{guide.specialization || 'Pemandu lokal'}</small></span><span className="guide-price">Hubungi pengelola</span><button className="round-arrow" onClick={() => startBooking('GUIDE', guide)} aria-label={`Pesan pemandu ${guide.name}`}><ArrowUpRight size={17} /></button></div>)}{!catalog.guides.length && <div className="guide-row guide-row-empty"><span className="guide-avatar"><Compass size={15} /></span><span><strong>Pemandu lokal</strong><small>Hubungi pengelola untuk informasi ketersediaan.</small></span></div>}</div></div></div>
+              <div className="experience-option experience-package-option"><span className="experience-icon"><TreePine size={19} /></span><div><span className="eyebrow">02 — PILIHAN YANG SUDAH DIRANGKAI</span><div className="package-list">{catalog.packages.map((item) => <article className="package-row" key={item.id}><div><strong>{item.name}</strong><small>{item.startDate ? `${formatDate(item.startDate)} – ${formatDate(item.endDate)}` : `${item.durationDays} hari · ${item.attractions?.length || 0} tempat`}</small></div><span>{item.price == null ? 'Hubungi pengelola' : `${rupiah(item.price)}${item.pricePerPerson ? ' / orang' : ''}`}</span><button className="round-arrow" onClick={() => startBooking('PACKAGE', item)} aria-label={`Pesan paket ${item.name}`}><ArrowUpRight size={17} /></button></article>)}</div></div></div>
+            </div>
           </div>
           {!catalog.packages.length && !catalog.guides.length && <p className="empty-state">Pilihan pemandu dan paket akan ditampilkan di sini.</p>}
         </section>
@@ -1805,20 +1999,38 @@ export default function App() {
         </section>
 
         <section className="event-section reveal" id="events">
-          <div className="event-art"><span className="event-kicker"><Flower2 size={15} /> KALENDER KEHIDUPAN LOKAL</span><PhotoGallery photos={eventPhotos} className="event-photo-gallery timeline-gallery" onDetail={setDetail} /><div className="event-art-caption"><span>Tradisi tumbuh saat dirayakan bersama.</span><span>— Catatan perjalanan</span></div></div>
-          <div className="event-copy"><span className="eyebrow">Agenda budaya</span><h2>Rayakan cerita<br /><em>yang terus hidup.</em></h2><p>Jadwal kegiatan mengikuti kesepakatan adat dan reservasi.</p>
-            <div className="agenda-timeline">
-              {culturalAgenda.map((item) => <article className="agenda-item" key={item.title}>
-                <ImagePanel src={item.src} alt={item.alt} position="center 52%" />
-                <div className="agenda-item-copy"><span className="agenda-timing"><CalendarDays size={14} />{item.timing}</span><h3>{item.title}</h3><p>{item.description}</p>
-                  {item.price ? <strong className="agenda-price">{rupiah(item.price)} / orang</strong> : null}
-                  {item.price ? <button className="button button-warm" onClick={() => startBooking('PACKAGE', { name: item.title })}>Booking paket <ArrowRight size={15} /></button> : null}
-                  <WhatsAppLink className="text-link" message={`Halo, saya ingin bertanya dahulu tentang ${item.title} di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].`}>Tanya dulu <ArrowRight size={15} /></WhatsAppLink>
-                </div>
-              </article>)}
+          <div className="event-layout">
+            <aside className="event-art">
+              <span className="event-kicker"><Flower2 size={15} /> KALENDER KEHIDUPAN LOKAL</span>
+              <div className="event-performance-list">
+                {localPerformances.map((item) => <article className="event-performance-row" key={item.filename}>
+                  <ImagePanel src={item.src} alt={item.alt} position={item.position} className="event-performance-photo" />
+                  <div className="event-performance-copy">
+                    <div className="event-performance-heading"><h3>{item.title}</h3><span>Pertunjukan</span></div>
+                    <p>{item.description}</p>
+                  </div>
+                </article>)}
+              </div>
+              <WhatsAppLink className="event-schedule-button" message="Halo, saya ingin bertanya jadwal pertunjukan budaya di Gebong Memarong.">Tanya jadwal pertunjukan <ArrowRight size={15} /></WhatsAppLink>
+              <p className="event-art-caption">Tradisi tumbuh saat dirayakan bersama.</p>
+            </aside>
+            <div className="event-copy">
+              <span className="eyebrow">AGENDA BUDAYA</span><h2>Rayakan cerita<br /><em>yang terus hidup.</em></h2><p>Jadwal kegiatan mengikuti kesepakatan adat dan reservasi.</p>
+              <div className="agenda-timeline">
+                {culturalAgenda.map((item) => <article className="agenda-item" key={item.title}>
+                  <ImagePanel src={item.src} alt={item.alt} position="center 52%" />
+                  <div className="agenda-item-copy"><span className="agenda-timing"><CalendarDays size={14} />{item.timing}</span><h3>{item.title}</h3><p>{item.description}</p>
+                    {item.price ? <strong className="agenda-price">{rupiah(item.price)} / orang</strong> : null}
+                    <div className="agenda-actions">
+                      {item.price ? <button className="button button-warm" onClick={() => startBooking('PACKAGE', { name: item.title })}>Booking paket <ArrowRight size={15} /></button> : null}
+                      <WhatsAppLink className="text-link" message={`Halo, saya ingin bertanya dahulu tentang ${item.title} di Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].`}>Tanya dulu <ArrowRight size={15} /></WhatsAppLink>
+                    </div>
+                  </div>
+                </article>)}
+              </div>
+              {upcomingEvent && <article className="event-feature"><span className="event-date"><CalendarDays size={16} />{formatDate(upcomingEvent.startDate)}{String(upcomingEvent.endDate).slice(0, 10) !== String(upcomingEvent.startDate).slice(0, 10) ? ` – ${formatDate(upcomingEvent.endDate)}` : ''}</span><h3>{upcomingEvent.name}</h3><p>{upcomingEvent.description || 'Jadwal menyesuaikan, hubungi pengelola.'}</p><div className="event-feature-bottom"><span>Hubungi pengelola</span><button className="button button-outline" onClick={() => startBooking('EVENT', upcomingEvent)}>Lihat acara <ArrowRight size={16} /></button></div></article>}
+              {catalog.events.length > 1 && <div className="event-list">{catalog.events.filter((event) => event.id !== upcomingEvent?.id).map((event) => <article key={event.id}><span>{formatDate(event.startDate)}</span><strong>{event.name}</strong><button className="round-arrow" onClick={() => startBooking('EVENT', event)} aria-label={`Pesan ${event.name}`}><ArrowUpRight size={16} /></button></article>)}</div>}
             </div>
-            {upcomingEvent && <article className="event-feature"><span className="event-date"><CalendarDays size={16} />{formatDate(upcomingEvent.startDate)}{String(upcomingEvent.endDate).slice(0, 10) !== String(upcomingEvent.startDate).slice(0, 10) ? ` – ${formatDate(upcomingEvent.endDate)}` : ''}</span><h3>{upcomingEvent.name}</h3><p>{upcomingEvent.description || 'Jadwal menyesuaikan, hubungi pengelola.'}</p><div className="event-feature-bottom"><span>Hubungi pengelola</span><button className="button button-outline" onClick={() => startBooking('EVENT', upcomingEvent)}>Lihat acara <ArrowRight size={16} /></button></div></article>}
-            {catalog.events.length > 1 && <div className="event-list">{catalog.events.filter((event) => event.id !== upcomingEvent?.id).map((event) => <article key={event.id}><span>{formatDate(event.startDate)}</span><strong>{event.name}</strong><button className="round-arrow" onClick={() => startBooking('EVENT', event)} aria-label={`Pesan ${event.name}`}><ArrowUpRight size={16} /></button></article>)}</div>}
           </div>
         </section>
 
@@ -1842,22 +2054,49 @@ export default function App() {
         </section>
 
         <section className="visit-info-section reveal" id="visit-info">
-          <div className="visit-info-card">
-            <div><span className="eyebrow">Rencanakan kunjungan</span><h2>Info kunjungan</h2><p className="visit-hours">{siteSettings.openingHours}</p><p className="visit-ticket">Tiket masuk <strong>{rupiah(siteSettings.entryFee)} / orang</strong></p></div>
-            <div className="visit-details">
-              <p><strong>Alamat</strong><span>{officialAddress}</span></p>
-              <p><strong>Cara menuju</strong><span>Hubungi pengelola untuk arahan perjalanan.</span></p>
-              <div className="visit-rules"><strong>Aturan dan etika berkunjung</strong><ul>
-                <li>Reservasi terlebih dahulu untuk menginap, makan bedulang, atau kegiatan budaya.</li>
-                <li>Berpakaian sopan dan jaga tutur kata.</li>
-                <li>Minta izin sebelum memotret warga atau benda koleksi museum.</li>
-                <li>Jangan merusak bangunan, membuang sampah sembarangan, atau menyalakan api di luar area tungku.</li>
-              </ul></div>
-              <a className="button button-warm" href={contactConfig.mapsUrl} target="_blank" rel="noreferrer">Buka di Google Maps<MapPin size={16} /></a>
-              <button className="button button-dark" onClick={() => startBooking('VISIT', {})}>Booking tiket<ArrowRight size={16} /></button>
-              <WhatsAppLink className="text-link" message="Halo, saya ingin bertanya dahulu tentang kunjungan ke Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].">Tanya dulu via WhatsApp<MessageCircle size={15} /></WhatsAppLink>
+          <div className="visit-info-container">
+            {settingsError && <DataError title="Pengaturan situs belum dapat dimuat." message={settingsError} onRetry={loadSiteSettings} />}
+            <header className="visit-info-heading">
+              <span className="eyebrow">Rencanakan kunjungan</span>
+              <h2>Info kunjungan</h2>
+              <p>{officialAddress.split(',')[0]}</p>
+            </header>
+            <div className="visit-info-grid">
+              <div className="visit-info-card">
+                <div className="visit-info-rows">
+                  <div className="visit-info-row">
+                    <span className="visit-info-icon"><Clock3 size={19} aria-hidden="true" /></span>
+                    <div><span className="visit-info-label">Jam buka</span><p>{siteSettings.openingHours}</p></div>
+                  </div>
+                  <div className="visit-info-row">
+                    <span className="visit-info-icon"><CreditCard size={19} aria-hidden="true" /></span>
+                    <div><span className="visit-info-label">Tiket masuk</span><p>{rupiah(siteSettings.entryFee)} / orang</p></div>
+                  </div>
+                  <div className="visit-info-row">
+                    <span className="visit-info-icon"><MapPin size={19} aria-hidden="true" /></span>
+                    <div><span className="visit-info-label">Alamat</span><p>{officialAddress}</p></div>
+                  </div>
+                  <div className="visit-info-row">
+                    <span className="visit-info-icon"><Compass size={19} aria-hidden="true" /></span>
+                    <div><span className="visit-info-label">Cara menuju</span><p>Hubungi pengelola untuk arahan perjalanan.</p></div>
+                  </div>
+                </div>
+                <div className="visit-rules">
+                  <strong>Aturan dan etika berkunjung</strong>
+                  <ul>
+                    <li><Check size={15} aria-hidden="true" /><span>Reservasi terlebih dahulu untuk menginap, makan bedulang, atau kegiatan budaya.</span></li>
+                    <li><Check size={15} aria-hidden="true" /><span>Berpakaian sopan dan jaga tutur kata.</span></li>
+                    <li><Check size={15} aria-hidden="true" /><span>Minta izin sebelum memotret warga atau benda koleksi museum.</span></li>
+                    <li><Check size={15} aria-hidden="true" /><span>Jangan merusak bangunan, membuang sampah sembarangan, atau menyalakan api di luar area tungku.</span></li>
+                  </ul>
+                </div>
+                <div className="visit-info-actions">
+                  <button type="button" className="visit-booking-button" onClick={() => startBooking('VISIT', {})}>Booking tiket<ArrowRight size={16} /></button>
+                  <WhatsAppLink className="visit-whatsapp-button" message="Halo, saya ingin bertanya dahulu tentang kunjungan ke Gebong Memarong. Tanggal: [tanggal]. Jumlah orang: [jumlah orang].">Tanya dulu via WhatsApp<MessageCircle size={15} /></WhatsAppLink>
+                </div>
+              </div>
+              <InteractiveVisitMap />
             </div>
-            <iframe className="visit-map" src={mapEmbedUrl} title="Peta Kampung Adat Gebong Memarong" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
           </div>
         </section>
 
